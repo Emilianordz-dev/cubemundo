@@ -31,9 +31,9 @@ clara y documentación profesional en GitHub.
    - Importador Bedrock: `.mcpack`, rutas `textures/blocks|items`, alias.
    - Persistencia del atlas y restauración.
    - Validación con paquetes locales descargados.
-7. **Publicación (preparada)**
-   - Repositorio, README, licencia MIT, changelog, docs y capturas propias.
-   - Pendiente: subir a GitHub, activar Pages, crear tag y release.
+7. **Publicación**
+   - Repositorio público, README, licencia MIT, changelog, docs y capturas.
+   - GitHub Pages, tag y release `v0.1.0`.
 
 ## Próximos pasos
 
@@ -54,8 +54,8 @@ clara y documentación profesional en GitHub.
 - [x] Importador Java y Bedrock probado con paquetes reales.
 - [x] Sin recursos de terceros en el repositorio.
 - [x] README, LICENSE, CHANGELOG y docs.
-- [ ] Demo en GitHub Pages (pendiente de subir el repositorio).
-- [ ] Tag y release `v0.1.0` (pendiente de subir el repositorio).
+- [x] Demo en GitHub Pages: https://emilianordz-dev.github.io/cubemundo/
+- [x] Tag y release `v0.1.0`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.1.0
 
 ---
 

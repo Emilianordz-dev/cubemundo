@@ -31,7 +31,7 @@ Primera versión pública de Cubemundo. El resumen completo está en
 
 - Repositorio: https://github.com/Emilianordz-dev/cubemundo
 - Demo: https://emilianordz-dev.github.io/cubemundo/
-- Tag: `v0.1.0`
+- Tag y release: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.1.0
 
 ---
 
