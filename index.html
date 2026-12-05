@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#10151f">
+  <meta name="description" content="Cubemundo: un juego de construcción y supervivencia por bloques hecho desde cero con HTML5, CSS y JavaScript puro. Incluye mundo infinito, crafteo, hornos, mobs y ciclo día/noche.">
+  <title>Cubemundo — Aventura de bloques</title>
+
+  <link rel="stylesheet" href="src/css/style.css">
+</head>
+<body>
+  <!-- ============================================================
+       LIENZO 3D PRINCIPAL
+       ============================================================ -->
+  <canvas id="game-canvas" width="1280" height="720" tabindex="0"></canvas>
+
+  <!-- ============================================================
+       HUD (INTERFAZ DURANTE LA PARTIDA)
+       ============================================================ -->
+  <div id="hud" class="hidden" aria-hidden="true">
+    <div id="vignette"></div>
+    <div id="underwater-overlay"></div>
+    <div id="hurt-overlay"></div>
+    <div id="portal-overlay"></div>
+
+    <div id="crosshair" aria-hidden="true">
+      <span class="ch-h"></span>
+      <span class="ch-v"></span>
+    </div>
+
+    <div id="debug-panel" class="hidden"></div>
+
+    <div id="objective-panel">
+      <div class="objective-title">
+        <span class="objective-icon">◆</span>
+        <span id="objective-name">Primeros pasos</span>
+      </div>
+      <div class="objective-text" id="objective-text">Golpea un árbol para conseguir madera.</div>
+      <div class="objective-progress"><div id="objective-bar"></div></div>
+    </div>
+
+    <div id="toast-stack"></div>
+
+    <div id="chat-log"></div>
+    <div id="chat-input-wrap" class="hidden">
+      <span class="chat-prefix">&gt;</span>
+      <input id="chat-input" type="text" autocomplete="off" spellcheck="false"
+             maxlength="120" placeholder="Escribe un comando… (/help)">
+    </div>
+
+    <div id="bottom-hud">
+      <div id="status-bars">
+        <div id="hearts" aria-label="Vida"></div>
+        <div id="air-bubbles" aria-label="Aire"></div>
+      </div>
+      <div id="hotbar" role="toolbar" aria-label="Barra rápida"></div>
+      <div id="held-name"></div>
+      <div id="selected-label"></div>
+    </div>
+
+    <div id="held-item" aria-hidden="true">
+      <img id="held-item-img" alt="">
+      <div id="held-item-durability"><div></div></div>
+    </div>
+
+    <div id="click-to-play" class="hidden">
+      <div class="ctp-card">
+        <div class="ctp-title">CUBEMUNDO</div>
+        <div class="ctp-main">Haz clic para jugar</div>
+        <div class="ctp-sub">El ratón se bloqueará · Pulsa ESC para pausar</div>
+      </div>
+    </div>
+
+    <div id="item-pickup-feed"></div>
+    <div id="hover-block" class="hidden"></div>
+  </div>
+
+  <!-- ============================================================
+       MENÚ PRINCIPAL
+       ============================================================ -->
+  <div id="screen-menu" class="screen">
+    <canvas id="menu-bg" width="960" height="540"></canvas>
+    <div class="menu-shade"></div>
+    <div class="menu-grain"></div>
+
+    <div class="menu-wrap">
+      <div class="logo-area">
+        <div class="logo-kicker">UN MUNDO HECHO DE BLOQUES</div>
+        <h1 class="logo" aria-label="Cubemundo">
+          <span style="--i:0">C</span><span style="--i:1">U</span><span style="--i:2">B</span><span style="--i:3">E</span><span style="--i:4">M</span><span style="--i:5">U</span><span style="--i:6">N</span><span style="--i:7">D</span><span style="--i:8">O</span>
+        </h1>
+        <div class="logo-sub">EXPLORA · CONSTRUYE · SOBREVIVE</div>
+      </div>
+
+      <nav class="menu-buttons" aria-label="Menú principal">
+        <button id="btn-continue" class="mc-btn mc-btn-primary" disabled>
+          <span class="mc-btn-icon">▶</span> Continuar partida
+        </button>
+        <button id="btn-new" class="mc-btn">
+          <span class="mc-btn-icon">✦</span> Nuevo mundo
+        </button>
+        <button id="btn-settings" class="mc-btn">
+          <span class="mc-btn-icon">⚙</span> Ajustes
+        </button>
+        <button id="btn-help" class="mc-btn">
+          <span class="mc-btn-icon">?</span> Cómo jugar
+        </button>
+        <button id="btn-credits" class="mc-btn">
+          <span class="mc-btn-icon">♥</span> Créditos
+        </button>
+      </nav>
+
+      <div class="menu-right">
+        <div class="menu-card">
+          <div class="menu-card-title">PROYECTO LIMPIO</div>
+          <p>Motor, generación, física, crafteo e interfaz escritos desde cero
+             en HTML5, CSS y JavaScript.</p>
+          <p class="muted">Texturas base 100 % generadas por código. Importa tus propios packs Java o Bedrock.</p>
+        </div>
+        <div class="menu-card small">
+          <div class="save-mini" id="menu-save-info">Sin partida guardada</div>
+          <div class="menu-version" id="menu-version">v1.0.0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-bottom">
+      <span>© 2026 Cubemundo · Proyecto original sin afiliación con terceros</span>
+      <span class="menu-bottom-right">WebGL · Sin dependencias · Offline</span>
+    </div>
+
+    <div id="file-warning" class="file-warning hidden">
+      Abre el juego con <b>INICIAR.bat</b> (servidor local). Algunos navegadores bloquean
+      texturas y módulos cuando se usa <code>file://</code>.
+    </div>
+  </div>
+
+  <!-- ============================================================
+       NUEVO MUNDO
+       ============================================================ -->
+  <div id="screen-newworld" class="screen hidden">
+    <div class="screen-bg-dark"></div>
+    <div class="panel world-panel">
+      <div class="panel-header">
+        <div class="panel-title">CREAR UN MUNDO</div>
+        <button class="panel-close" data-close="newworld" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="panel-body">
+        <label class="field">
+          <span class="field-label">Nombre del mundo</span>
+          <input id="world-name" class="text-input" type="text" maxlength="32" value="Mi mundo" autocomplete="off">
+        </label>
+
+        <label class="field">
+          <span class="field-label">Semilla <small>(vacía = aleatoria)</small></span>
+          <div class="seed-row">
+            <input id="world-seed" class="text-input" type="text" maxlength="40" placeholder="Ej. 12345 o mi semilla" autocomplete="off">
+            <button id="btn-random-seed" class="mc-btn tiny" type="button" title="Semilla aleatoria">🎲</button>
+          </div>
+        </label>
+
+        <div class="field">
+          <span class="field-label">Modo de juego</span>
+          <div class="choice-row" id="gamemode-choices">
+            <label class="choice selected">
+              <input type="radio" name="gamemode" value="survival" checked>
+              <span class="choice-title">Supervivencia</span>
+              <span class="choice-desc">Salud, herramientas, horno y crafteo.</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="gamemode" value="creative">
+              <span class="choice-title">Creativo</span>
+              <span class="choice-desc">Vuela, bloques infinitos, sin daño.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Tipo de mundo</span>
+          <div class="choice-row" id="worldtype-choices">
+            <label class="choice selected">
+              <input type="radio" name="worldtype" value="normal" checked>
+              <span class="choice-title">Normal</span>
+              <span class="choice-desc">Biomas, montañas, cuevas y océanos.</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="worldtype" value="flat">
+              <span class="choice-title">Plano</span>
+              <span class="choice-desc">Ideal para construir. Sin sorpresas.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="notice" id="overwrite-notice">
+          Ya existe una partida guardada. Crear un mundo nuevo la reemplazará.
+        </div>
+      </div>
+      <div class="panel-footer">
+        <button class="mc-btn" data-close="newworld">Cancelar</button>
+        <button id="btn-create-world" class="mc-btn mc-btn-primary">Crear mundo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       CARGA
+       ============================================================ -->
+  <div id="screen-loading" class="screen hidden">
+    <div class="loading-bg"></div>
+    <div class="loading-content">
+      <div class="loading-logo">CUBEMUNDO</div>
+      <div class="loading-bar-shell">
+        <div id="loading-bar"></div>
+      </div>
+      <div class="loading-status" id="loading-status">Preparando el terreno…</div>
+      <div class="loading-tip" id="loading-tip"></div>
+      <div class="loading-facts" id="loading-facts"></div>
+    </div>
+    <div class="loading-bottom">
+      <span id="loading-seed"></span>
+      <span>Generando mundo por bloques</span>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PAUSA
+       ============================================================ -->
+  <div id="screen-pause" class="screen hidden">
+    <div class="screen-bg-dark blur"></div>
+    <div class="pause-wrap">
+      <div class="pause-panel">
+        <div class="pause-title">PAUSA</div>
+        <div class="pause-world" id="pause-world-name">Mi mundo</div>
+        <div class="pause-stats" id="pause-stats"></div>
+        <div class="pause-buttons">
+          <button id="btn-resume" class="mc-btn mc-btn-primary">Volver al juego</button>
+          <button id="btn-pause-settings" class="mc-btn">Ajustes</button>
+          <button id="btn-pause-help" class="mc-btn">Cómo jugar</button>
+          <button id="btn-save-quit" class="mc-btn danger">Guardar y salir</button>
+        </div>
+        <div class="pause-hint">ESC para continuar</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       AJUSTES
+       ============================================================ -->
+  <div id="screen-settings" class="screen hidden">
+    <div class="screen-bg-dark"></div>
+    <div class="panel settings-panel">
+      <div class="panel-header">
+        <div class="panel-title">AJUSTES</div>
+        <button class="panel-close" data-close="settings" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="panel-body settings-body">
+        <div class="settings-group">
+          <div class="settings-group-title">RENDIMIENTO</div>
+          <div class="setting-row">
+            <div class="setting-label">Distancia de render <span id="val-render">4</span> chunks</div>
+            <input id="set-render" type="range" min="2" max="8" step="1" value="4">
+            <div class="setting-hint">Más chunks = más mundo visible y más carga. Requiere recargar al cambiar.</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label">Calidad de pixel <span id="val-pixel">1.0</span>x</div>
+            <input id="set-pixel" type="range" min="0.5" max="2" step="0.25" value="1">
+            <div class="setting-hint">1.0 es nítido. Bajar mejora los FPS en pantallas grandes.</div>
+          </div>
+          <label class="setting-check">
+            <input id="set-clouds" type="checkbox" checked>
+            <span>Nubes volumétricas pixeladas</span>
+          </label>
+          <label class="setting-check">
+            <input id="set-fps" type="checkbox" checked>
+            <span>Mostrar contador de FPS</span>
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">CÁMARA Y RATÓN</div>
+          <div class="setting-row">
+            <div class="setting-label">Campo de visión <span id="val-fov">75</span>°</div>
+            <input id="set-fov" type="range" min="55" max="110" step="1" value="75">
+          </div>
+          <div class="setting-row">
+            <div class="setting-label">Sensibilidad <span id="val-sens">100</span>%</div>
+            <input id="set-sens" type="range" min="20" max="300" step="5" value="100">
+          </div>
+          <label class="setting-check">
+            <input id="set-invert" type="checkbox">
+            <span>Invertir eje vertical</span>
+          </label>
+          <label class="setting-check">
+            <input id="set-autojump" type="checkbox">
+            <span>Salto automático al caminar</span>
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">SONIDO</div>
+          <div class="setting-row">
+            <div class="setting-label">Efectos <span id="val-volume">80</span>%</div>
+            <input id="set-volume" type="range" min="0" max="100" step="1" value="80">
+          </div>
+          <div class="setting-row">
+            <div class="setting-label">Música ambiental <span id="val-music">30</span>%</div>
+            <input id="set-music" type="range" min="0" max="100" step="1" value="30">
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">TEXTURAS</div>
+          <div class="texture-status" id="texture-pack-status">Texturas generadas por código</div>
+          <button id="btn-import-textures" class="mc-btn tiny">Importar paquete (.zip / .mcpack)</button>
+          <input id="texture-pack-input" class="texture-file-input" type="file" accept=".zip,.mcpack,application/zip">
+          <button id="btn-reset-textures" class="mc-btn tiny">Restaurar texturas generadas</button>
+          <div class="setting-hint">
+            Java (.zip): <code>assets/minecraft/textures/block</code> e <code>item</code>.
+            Bedrock (.mcpack): <code>textures/blocks</code> e <code>items</code>.
+            Se adaptan al atlas interno de 16×16.
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">DATOS</div>
+          <button id="btn-settings-reset" class="mc-btn tiny">Restaurar ajustes por defecto</button>
+          <button id="btn-delete-save" class="mc-btn tiny danger">Borrar partida guardada</button>
+        </div>
+      </div>
+      <div class="panel-footer">
+        <button class="mc-btn mc-btn-primary" data-close="settings">Hecho</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       AYUDA
+       ============================================================ -->
+  <div id="screen-help" class="screen hidden">
+    <div class="screen-bg-dark"></div>
+    <div class="panel help-panel">
+      <div class="panel-header">
+        <div class="panel-title">CÓMO JUGAR</div>
+        <button class="panel-close" data-close="help" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="panel-body help-body">
+        <div class="help-columns">
+          <section class="help-section">
+            <h3>Controles</h3>
+            <table class="key-table">
+              <tr><td><kbd>W A S D</kbd></td><td>Caminar</td></tr>
+              <tr><td><kbd>Ratón</kbd></td><td>Mirar</td></tr>
+              <tr><td><kbd>Clic izq.</kbd></td><td>Minar / atacar</td></tr>
+              <tr><td><kbd>Clic der.</kbd></td><td>Colocar / usar / comer</td></tr>
+              <tr><td><kbd>Espacio</kbd></td><td>Saltar · nadar arriba</td></tr>
+              <tr><td><kbd>Shift</kbd></td><td>Agacharse · volar abajo</td></tr>
+              <tr><td><kbd>Ctrl</kbd></td><td>Esprintar</td></tr>
+              <tr><td><kbd>Doble Espacio</kbd></td><td>Volar (solo creativo)</td></tr>
+              <tr><td><kbd>1 – 9</kbd> / <kbd>Rueda</kbd></td><td>Elegir objeto</td></tr>
+              <tr><td><kbd>E</kbd></td><td>Inventario y crafteo 2×2</td></tr>
+              <tr><td><kbd>Q</kbd></td><td>Soltar objeto</td></tr>
+              <tr><td><kbd>T</kbd> o <kbd>/</kbd></td><td>Comandos</td></tr>
+              <tr><td><kbd>F3</kbd></td><td>Datos técnicos</td></tr>
+              <tr><td><kbd>F2</kbd></td><td>Captura de pantalla</td></tr>
+              <tr><td><kbd>ESC</kbd></td><td>Pausa / cerrar menú</td></tr>
+            </table>
+          </section>
+
+          <section class="help-section">
+            <h3>Tu primera hora</h3>
+            <ol class="help-list">
+              <li><b>Golpea un tronco</b> manteniendo el clic izquierdo. Conseguirás madera.</li>
+              <li>Abre el inventario con <kbd>E</kbd> y conviértela en <b>tablones</b> y <b>palos</b>.</li>
+              <li>Crea una <b>mesa de trabajo</b> (4 tablones) y colócala con clic derecho.</li>
+              <li>Haz un <b>pico de madera</b>: 3 tablones arriba y 2 palos en el centro.</li>
+              <li>Minó piedra, crea un <b>horno</b> (8 rocas) y funde minerales con carbón.</li>
+              <li>Baja con antorchas: el carbón, el hierro y el diamante están en cuevas.</li>
+            </ol>
+          </section>
+        </div>
+
+        <div class="help-columns">
+          <section class="help-section">
+            <h3>Crafteo rápido</h3>
+            <div class="recipe-hint-grid">
+              <div class="recipe-hint"><span class="rh-grid">🪵</span><span>Tronco → 4 tablones</span></div>
+              <div class="recipe-hint"><span class="rh-grid">▮<br>▮</span><span>2 tablones → 4 palos</span></div>
+              <div class="recipe-hint"><span class="rh-grid">▦</span><span>4 tablones → mesa</span></div>
+              <div class="recipe-hint"><span class="rh-grid">▩</span><span>8 rocas → horno</span></div>
+              <div class="recipe-hint"><span class="rh-grid">▮<br>●</span><span>palo + carbón → 4 antorchas</span></div>
+              <div class="recipe-hint"><span class="rh-grid">▩▩▩<br>·▮·<br>·▮·</span><span>pico (material + palos)</span></div>
+            </div>
+            <p class="muted">Usa el <b>libro de recetas</b> dentro del inventario o de la mesa de trabajo para ver todo lo que puedes fabricar.</p>
+          </section>
+
+          <section class="help-section">
+            <h3>Supervivencia</h3>
+            <ul class="help-list">
+              <li><b>Vida:</b> 10 corazones. Cae desde alto, ahógate o evita a los zombis.</li>
+              <li><b>Comida:</b> la manzana y la carne cocinada curan. Cocina en el horno.</li>
+              <li><b>Herramientas:</b> tienen durabilidad y minan mucho más rápido.</li>
+              <li><b>Diamante:</b> aparece en las capas más profundas (Y &lt; 16).</li>
+              <li><b>Noche:</b> los zombis aparecen en la oscuridad. Construye un refugio.</li>
+              <li><b>Guardado:</b> automático cada minuto, y desde el menú de pausa.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="help-callout">
+          <b>Consejo:</b> pulsa <kbd>F3</kbd> para ver coordenadas, bioma, luz y FPS. Los comandos
+          (<kbd>T</kbd>) incluyen <code>/time day</code>, <code>/gamemode creative</code>,
+          <code>/give diamond 16</code> y <code>/tp 0 70 0</code>.
+        </div>
+      </div>
+      <div class="panel-footer">
+        <button class="mc-btn mc-btn-primary" data-close="help">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       CRÉDITOS
+       ============================================================ -->
+  <div id="screen-credits" class="screen hidden">
+    <div class="screen-bg-dark"></div>
+    <div class="panel credits-panel">
+      <div class="panel-header">
+        <div class="panel-title">CRÉDITOS Y LICENCIAS</div>
+        <button class="panel-close" data-close="credits" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="panel-body credits-body">
+        <div class="credit-hero">
+          <div class="credit-logo">CUBEMUNDO</div>
+          <p>Un pequeño mundo de bloques construido desde cero. Todo el arte se genera
+             por código en tiempo de ejecución: no contiene texturas, sonidos ni fuentes
+             de terceros.</p>
+        </div>
+
+        <div class="credit-grid">
+          <div class="credit-card">
+            <h4>Programación y diseño</h4>
+            <p>Motor voxel WebGL, generación procedural, iluminación, física, inventario,
+               crafteo, hornos, entidades, sonido sintetizado e interfaz: <b>proyecto original</b>.</p>
+          </div>
+          <div class="credit-card">
+            <h4>Texturas e iconos</h4>
+            <p>La base visual se dibuja con el generador procedural de
+               <code>src/js/textures.js</code>. No se incluye ningún paquete de texturas
+               de terceros en el repositorio.</p>
+            <p>En <b>Ajustes → Texturas</b> puedes importar tus propios paquetes locales
+               de Java (<code>.zip</code>) o Bedrock (<code>.mcpack</code>). Esos archivos
+               se procesan en tu navegador y no se suben a ninguna parte.</p>
+          </div>
+          <div class="credit-card">
+            <h4>Sonido</h4>
+            <p>Los pasos, golpes, criaturas y la música ambiental se sintetizan en vivo
+               con la Web Audio API. No se incluyen archivos de audio.</p>
+          </div>
+          <div class="credit-card">
+            <h4>Tecnología</h4>
+            <p>HTML5 Canvas + WebGL 1, CSS pixel-art, JavaScript ES2020 sin frameworks,
+               Web Audio API y localStorage. Sin dependencias externas.</p>
+          </div>
+        </div>
+
+        <div class="license-note">
+          <b>Nota legal:</b> Cubemundo es un proyecto original de género voxel.
+          El repositorio no incluye código, marcas, texturas, sonidos ni fuentes de
+          terceros: la base visual y sonora se genera por código. Los paquetes de
+          texturas que importe el usuario son archivos locales ajenos al repositorio.
+          Cualquier parecido visual con otros juegos del género es consecuencia de
+          las mecánicas comunes del género. Código y arte: MIT.
+        </div>
+      </div>
+      <div class="panel-footer">
+        <button class="mc-btn mc-btn-primary" data-close="credits">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       INVENTARIO / CRAFTEO 2x2
+       ============================================================ -->
+  <div id="screen-inventory" class="screen hidden">
+    <div class="screen-bg-dark blur"></div>
+    <div class="panel inventory-panel">
+      <div class="panel-header">
+        <div class="panel-title">INVENTARIO</div>
+        <div class="panel-tabs">
+          <button id="inv-tab-craft" class="tab-btn active">Crafteo</button>
+          <button id="inv-tab-recipes" class="tab-btn">Recetas</button>
+        </div>
+        <button class="panel-close" data-close="inventory" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="panel-body">
+        <div id="inventory-craft-view" class="inventory-view">
+          <div class="inv-crafting-area">
+            <div class="craft-title">Crafteo 2×2</div>
+            <div class="craft-row">
+              <div id="inv-craft-grid" class="slot-grid grid-2"></div>
+              <div class="craft-arrow">➜</div>
+              <div id="inv-craft-output" class="slot output-slot" data-slot="output"></div>
+            </div>
+            <div class="craft-note" id="inv-craft-note">Coloca objetos y obtén resultados.</div>
+          </div>
+          <div class="inv-tip-card">
+            <div class="tip-icon">✦</div>
+            <div>
+              <b>¿No sabes qué fabricar?</b><br>
+              Abre la pestaña <b>Recetas</b> y pulsa un objeto para rellenar la cuadrícula
+              automáticamente.
+            </div>
+          </div>
+        </div>
+
+        <div id="inventory-recipes-view" class="inventory-view hidden">
+          <div class="recipe-book-header">
+            <div class="recipe-book-title">LIBRO DE RECETAS</div>
+            <label class="recipe-search-wrap">
+              <input id="recipe-search" type="text" placeholder="Buscar…" autocomplete="off">
+            </label>
+            <div class="recipe-filter">
+              <label><input id="recipe-only-craftable" type="checkbox"> Solo fabricables</label>
+            </div>
+          </div>
+          <div class="recipe-book-body">
+            <div id="recipe-grid" class="recipe-grid"></div>
+            <div id="recipe-detail" class="recipe-detail">
+              <div class="recipe-detail-empty">Elige una receta</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inventory-divider"></div>
+
+        <div class="player-inventory-label">INVENTARIO</div>
+        <div id="inv-main-grid" class="slot-grid grid-9x3"></div>
+        <div class="player-inventory-label hotbar-label">BARRA RÁPIDA</div>
+        <div id="inv-hotbar-grid" class="slot-grid grid-9"></div>
+      </div>
+      <div class="panel-footer inventory-footer">
+        <span class="footer-hint">Clic: mover · Clic derecho: dividir · Shift+clic: mover rápido</span>
+        <button class="mc-btn tiny" data-close="inventory">Cerrar (E)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MESA DE TRABAJO 3x3
+       ============================================================ -->
+  <div id="screen-crafting" class="screen hidden">
+    <div class="screen-bg-dark blur"></div>
+    <div class="panel crafting-panel">
+      <div class="panel-header">
+        <div class="panel-title">MESA DE TRABAJO</div>
+        <div class="panel-tabs">
+          <button id="table-tab-craft" class="tab-btn active">Crafteo</button>
+          <button id="table-tab-recipes" class="tab-btn">Recetas</button>
+        </div>
+        <button class="panel-close" data-close="crafting" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="panel-body">
+        <div id="table-craft-view" class="inventory-view">
+          <div class="inv-crafting-area table-area">
+            <div class="craft-title">Crafteo 3×3</div>
+            <div class="craft-row">
+              <div id="table-craft-grid" class="slot-grid grid-3"></div>
+              <div class="craft-arrow">➜</div>
+              <div id="table-craft-output" class="slot output-slot" data-slot="output"></div>
+            </div>
+            <div class="craft-note" id="table-craft-note">La mesa permite recetas de hasta 3×3.</div>
+          </div>
+        </div>
+
+        <div id="table-recipes-view" class="inventory-view hidden">
+          <div class="recipe-book-header">
+            <div class="recipe-book-title">LIBRO DE RECETAS</div>
+            <label class="recipe-search-wrap">
+              <input id="table-recipe-search" type="text" placeholder="Buscar…" autocomplete="off">
+            </label>
+            <div class="recipe-filter">
+              <label><input id="table-recipe-only-craftable" type="checkbox"> Solo fabricables</label>
+            </div>
+          </div>
+          <div class="recipe-book-body">
+            <div id="table-recipe-grid" class="recipe-grid"></div>
+            <div id="table-recipe-detail" class="recipe-detail">
+              <div class="recipe-detail-empty">Elige una receta</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inventory-divider"></div>
+        <div class="player-inventory-label">INVENTARIO</div>
+        <div id="table-inv-main-grid" class="slot-grid grid-9x3"></div>
+        <div class="player-inventory-label hotbar-label">BARRA RÁPIDA</div>
+        <div id="table-inv-hotbar-grid" class="slot-grid grid-9"></div>
+      </div>
+      <div class="panel-footer inventory-footer">
+        <span class="footer-hint">Clic: mover · Clic derecho: dividir · Shift+clic: mover rápido</span>
+        <button class="mc-btn tiny" data-close="crafting">Cerrar (E)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       HORNO
+       ============================================================ -->
+  <div id="screen-furnace" class="screen hidden">
+    <div class="screen-bg-dark blur"></div>
+    <div class="panel furnace-panel">
+      <div class="panel-header">
+        <div class="panel-title">HORNO</div>
+        <button class="panel-close" data-close="furnace" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="panel-body">
+        <div class="furnace-workspace">
+          <div class="furnace-left">
+            <div class="furnace-slot-label">Fundir</div>
+            <div id="furnace-input" class="slot" data-slot="input"></div>
+            <div class="furnace-flame"><div id="furnace-flame-fill"></div></div>
+            <div class="furnace-slot-label">Combustible</div>
+            <div id="furnace-fuel" class="slot" data-slot="fuel"></div>
+          </div>
+          <div class="furnace-progress-wrap">
+            <div class="furnace-arrow-shell"><div id="furnace-progress-fill"></div></div>
+            <div id="furnace-status" class="furnace-status">Esperando…</div>
+          </div>
+          <div class="furnace-right">
+            <div class="furnace-slot-label">Resultado</div>
+            <div id="furnace-output" class="slot output-slot" data-slot="output"></div>
+          </div>
+        </div>
+        <div class="inventory-divider"></div>
+        <div class="player-inventory-label">INVENTARIO</div>
+        <div id="furnace-inv-main-grid" class="slot-grid grid-9x3"></div>
+        <div class="player-inventory-label hotbar-label">BARRA RÁPIDA</div>
+        <div id="furnace-inv-hotbar-grid" class="slot-grid grid-9"></div>
+      </div>
+      <div class="panel-footer inventory-footer">
+        <span class="footer-hint">El horno consume combustible mientras funde.</span>
+        <button class="mc-btn tiny" data-close="furnace">Cerrar (E)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MUERTE
+       ============================================================ -->
+  <div id="screen-death" class="screen hidden">
+    <div class="death-bg"></div>
+    <div class="death-content">
+      <div class="death-title">HAS CAÍDO</div>
+      <div class="death-msg" id="death-msg">La oscuridad te alcanzó.</div>
+      <div class="death-stats" id="death-stats"></div>
+      <div class="death-buttons">
+        <button id="btn-respawn" class="mc-btn mc-btn-primary">Reaparecer</button>
+        <button id="btn-death-title" class="mc-btn">Volver al título</button>
+      </div>
+      <div class="death-hint">Conservas tu inventario. Esta vez.</div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       DIÁLOGO DE CONFIRMACIÓN
+       ============================================================ -->
+  <div id="screen-confirm" class="screen hidden">
+    <div class="screen-bg-dark blur"></div>
+    <div class="confirm-panel">
+      <div class="confirm-title" id="confirm-title">¿Seguro?</div>
+      <div class="confirm-message" id="confirm-message"></div>
+      <div class="confirm-buttons">
+        <button id="confirm-cancel" class="mc-btn">Cancelar</button>
+        <button id="confirm-ok" class="mc-btn danger">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Elementos flotantes de la interfaz -->
+  <div id="cursor-stack" class="hidden"></div>
+  <div id="tooltip" class="hidden"></div>
+
+  <noscript>
+    <div class="noscript">Cubemundo necesita JavaScript para funcionar.</div>
+  </noscript>
+
+  <!-- ============================================================
+       SCRIPTS (sin módulos, sin dependencias, orden estricto)
+       ============================================================ -->
+  <script src="src/js/config.js"></script>
+  <script src="src/js/utils.js"></script>
+  <script src="src/js/blocks.js"></script>
+  <script src="src/js/recipes.js"></script>
+  <script src="src/js/inventory.js"></script>
+  <script src="src/js/textures.js"></script>
+  <script src="src/js/zip.js"></script>
+  <script src="src/js/texturepack.js"></script>
+  <script src="src/js/world.js"></script>
+  <script src="src/js/mesher.js"></script>
+  <script src="src/js/renderer.js"></script>
+  <script src="src/js/particles.js"></script>
+  <script src="src/js/entities.js"></script>
+  <script src="src/js/sound.js"></script>
+  <script src="src/js/menu-bg.js"></script>
+  <script src="src/js/player.js"></script>
+  <script src="src/js/ui.js"></script>
+  <script src="src/js/main.js"></script>
+</body>
+</html>

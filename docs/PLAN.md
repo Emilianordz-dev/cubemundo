@@ -1,0 +1,62 @@
+# Plan de trabajo
+
+## Objetivo
+
+Publicar un juego de construcción y supervivencia por bloques, original y
+autocontenido, con calidad suficiente para jugar en el navegador, una interfaz
+clara y documentación profesional en GitHub.
+
+## Fases completadas
+
+1. **Motor y mundo**
+   - Chunks 16×16×96, generación procedural, biomas, cuevas, minerales y árboles.
+   - Iluminación de cielo/bloque, AO y malla con caras ocultas.
+   - WebGL con niebla, agua, nubes, sol, luna y partículas.
+2. **Jugador**
+   - Cámara, física, colisiones por ejes, salto, sprint, sigilo, natación y vuelo.
+   - Minado con grietas, herramientas, durabilidad, colocación y soporte.
+3. **Interacción y progresión**
+   - Inventario, barra rápida, crafteo 2×2/3×3, recetas, horno y comida.
+   - Objetivos, salud, ahogo, caída, lava, muerte y reaparición.
+4. **Criaturas**
+   - Diez especies con hitboxes exactas, modelos de cajas medidos, paseo,
+     persecución, combate, botín, sonidos y despawn.
+   - Conejo con el rediseño de Java 26.1 y esqueleto con rejilla de costillas.
+5. **Presentación**
+   - Menú animado, HUD, pausa, ajustes, ayuda, créditos, chat y F3.
+   - Sonido sintetizado y música generativa.
+6. **Paquetes de texturas**
+   - Lector ZIP propio.
+   - Importador Java: moderno y legado, rutas `assets/minecraft`.
+   - Importador Bedrock: `.mcpack`, rutas `textures/blocks|items`, alias.
+   - Persistencia del atlas y restauración.
+   - Validación con paquetes locales descargados.
+7. **Publicación (preparada)**
+   - Repositorio, README, licencia MIT, changelog, docs y capturas propias.
+   - Pendiente: subir a GitHub, activar Pages, crear tag y release.
+
+## Próximos pasos
+
+- Greedy meshing y generación de chunks en workers para render distance alto.
+- Más biomas y estructuras; cuevas más variadas.
+- Farming, hambre, camas y refugio.
+- Redstone y mecanismos.
+- Multijugador y sincronización.
+- Soporte táctil y mandos.
+- Editor/previsualizador de paquetes de texturas.
+- Pruebas automatizadas de generación, crafting y persistencia.
+
+## Criterios de aceptación de v0.1.0
+
+- [x] `index.html` carga el juego sin errores de consola.
+- [x] Mundo, crafteo, horno, inventario, criaturas y guardado funcionan.
+- [x] Colisiones de hitbox probadas al bajar escalones, caer y salir de bloques.
+- [x] Importador Java y Bedrock probado con paquetes reales.
+- [x] Sin recursos de terceros en el repositorio.
+- [x] README, LICENSE, CHANGELOG y docs.
+- [ ] Demo en GitHub Pages (pendiente de subir el repositorio).
+- [ ] Tag y release `v0.1.0` (pendiente de subir el repositorio).
+
+---
+
+Desarrollado por IA (OpenCode) · Publicado por Emilianordz-dev.

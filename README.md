@@ -1,0 +1,278 @@
+# Cubemundo
+
+Un juego original de construcción y supervivencia por bloques, creado desde cero con HTML5, Canvas/WebGL, CSS y JavaScript puro. **v0.1.0** · Sin frameworks, sin dependencias y sin recursos externos.
+
+> **Demo en vivo:** https://emilianordz-dev.github.io/cubemundo/
+
+![Cubemundo: paisaje generado por el motor](docs/captura-juego.jpg)
+
+*Captura tomada con las texturas generadas por defecto. El mundo, la interfaz y el arte son originales del proyecto.*
+
+---
+
+## Características
+
+- **Mundo procedural infinito:** biomas (llanura, bosque, abedulares, taiga, desierto, playa, océano, montañas y nieve), cuevas, minerales, árboles, lagos y costas.
+- **Renderizado WebGL:** chunks mallados con caras ocultas, iluminación de cielo y de bloque, oclusión ambiental suave, agua transparente, niebla, nubes, sol, luna y estrellas.
+- **Ciclo de día y noche** de 20 minutos, con paleta de cielo, luz ambiental y criaturas que cambian de comportamiento.
+- **Física y colisiones:** caminar, esprintar, agacharse, saltar, nadar, bucear, caer con daño y volar en creativo. Hitbox con subpasos, expulsión antiatascos y salto de emergencia si el jugador queda dentro de un bloque.
+- **Minado y construcción:** selección de bloque, grietas progresivas, herramientas con durabilidad y velocidad, colocación con soporte y orientación, gravedad de arena/grava, antorchas y calabazas talladas.
+- **Crafteo completo:** cuadrícula 2×2 en el inventario y 3×3 en la mesa de trabajo, recetas con forma, sin forma, reflejadas y por etiquetas.
+- **Libro de recetas:** catálogo buscable, filtro de recetas fabricables, detalle de ingredientes y auto-relleno de la cuadrícula.
+- **Horno:** fundición de minerales, cocción de comida, combustible con duración, progreso visual y bloque encendido.
+- **Inventario:** 36 espacios, barra rápida de 9, pilas, división con clic derecho, movimiento rápido con Shift, cursor flotante, tooltips y barras de durabilidad.
+- **Diez criaturas:** cerdo, vaca, oveja, gallina, conejo, lobo, zombi, esqueleto, creeper y araña. Hitboxes exactas de Java, modelos de cajas medidos, animaciones, IA de paseo/persecución, combate, botín, sonidos y despawn.
+- **Conejo y esqueleto cuidados al detalle:** el conejo usa las proporciones del rediseño de Java 26.1 (cuerpo 8×6×10, orejas 2×5×1, cola 4×4×4) y el esqueleto tiene una rejilla real de 4 pares de costillas con columna, esternón y pelvis, en lugar de un torso macizo.
+- **Supervivencia:** salud, regeneración lenta, caída, ahogo con burbujas, lava, muerte y reaparición.
+- **Objetivos guiados:** una pequeña progresión de primeros pasos (madera, mesa, pico, horno, hierro y diamante).
+- **Paquetes de texturas:** importador local compatible con **Java (.zip)** y **Bedrock (.mcpack)** desde **Ajustes → Texturas**, con conversión de nombres y persistencia del atlas en el navegador.
+- **Sonido procedural:** pasos por material, golpes, recogida, criaturas, ambiente, música generativa y interfaz mediante Web Audio API.
+- **Guardado:** partida, mundo, cambios de bloques, hornos, inventario, salud, tiempo y objetivos en localStorage; autoguardado periódico.
+- **Interfaz completa:** menú animado, carga con consejos, pausa, ajustes, ayuda, créditos, chat de comandos, F3, capturas y pantalla de muerte.
+- **Sin recursos de terceros incluidos:** la base gráfica y sonora se genera por código. Las capturas del README usan esa base.
+
+### Capturas
+
+| Menú principal | Ajustes de texturas |
+| --- | --- |
+| ![Menú principal](docs/captura-menu.jpg) | ![Ajustes de texturas](docs/captura-texturas.jpg) |
+
+### Criaturas
+
+![Los diez tipos de criatura en fila](docs/captura-mobs.jpg)
+
+| Conejo (rediseño 26.1) | Esqueleto con costillas 3D |
+| --- | --- |
+| ![Primer plano del conejo](docs/captura-conejo.jpg) | ![Primer plano del esqueleto](docs/captura-esqueleto.jpg) |
+
+Las medidas, fuentes y decisiones de modelado están en
+**[docs/MOBS.md](docs/MOBS.md)**.
+
+---
+
+## Controles
+
+| Entrada | Acción |
+| --- | --- |
+| `W` `A` `S` `D` | Caminar |
+| Ratón | Mirar |
+| Clic izquierdo | Minar, atacar |
+| Clic derecho | Colocar bloque, usar mesa/horno, comer |
+| `Espacio` | Saltar · nadar hacia arriba · subir volando |
+| `Shift` | Agacharse · bajar volando |
+| `Ctrl` | Esprintar |
+| Doble `Espacio` | Activar/desactivar vuelo (solo creativo) |
+| `1`–`9` / rueda | Seleccionar objeto de la barra rápida |
+| `E` | Inventario / crafteo 2×2 |
+| `Q` | Soltar un objeto (`Ctrl+Q` suelta la pila) |
+| `T` o `/` | Chat y comandos |
+| `F3` | Panel técnico (coordenadas, bioma, luz, FPS) |
+| `F2` | Guardar captura PNG |
+| `Esc` | Pausa / cerrar pantalla |
+| Clic central | Elegir bloque apuntado |
+
+### Comandos incluidos
+
+`/help`, `/time day|night|set 0..1`, `/gamemode survival|creative`, `/give <objeto> [cantidad]`, `/tp <x> <y> <z>`, `/summon <pig|cow|sheep|chicken|rabbit|wolf|zombie|skeleton|creeper|spider>`, `/seed`, `/spawn`, `/clear`, `/kill`, `/daylight`.
+
+---
+
+## Cómo ejecutarlo en local
+
+### Opción simple
+
+Abre `index.html` en un navegador moderno. El juego no usa módulos ni imágenes externas, así que funciona en muchos casos directamente. Si tu navegador restringe WebGL/localStorage en `file://`, usa cualquiera de las opciones con servidor.
+
+### Opción recomendada (servidor local incluido)
+
+Requiere Node.js 18 o superior.
+
+```bash
+npm start
+```
+
+o, sin npm:
+
+```bash
+node tools/serve.mjs --open
+```
+
+Abre **http://localhost:8080/**.
+
+### Otras alternativas
+
+```bash
+npx serve .
+# o
+python -m http.server 8000
+```
+
+En Windows también puedes hacer doble clic en **`iniciar.bat`**: arranca el
+servidor incluido y abre el navegador automáticamente.
+
+> **Importante:** el importador de paquetes de texturas y algunas funciones del
+> navegador pueden necesitar `http://` o `https://`. El servidor local incluido
+> evita problemas de CORS.
+
+---
+
+## Paquetes de texturas Java y Bedrock
+
+La experiencia base usa un atlas 16×16 generado por código. Desde **Ajustes →
+Texturas** puedes importar un paquete propio:
+
+- **Java** (`.zip`): detecta `assets/minecraft/textures/block` y
+  `assets/minecraft/textures/item`, traduce nombres modernos y antiguos al
+  atlas interno y adapta las imágenes a 16×16.
+- **Bedrock** (`.mcpack` o `.zip`): detecta `textures/blocks` y
+  `textures/items`, usa sus nombres directamente mediante una tabla de alias
+  (`log_oak` → `oak_log`, `grass_top`, `planks_oak`, etc.) y adapta las
+  imágenes al mismo atlas.
+- Las texturas que falten se quedan con la versión generada, así que el juego
+  nunca se queda sin recursos.
+- El resultado se guarda como atlas comprimido en localStorage para conservarlo
+  entre sesiones. Puedes volver a las texturas generadas con un botón.
+- Los archivos del paquete **no se suben a ningún sitio**: se procesan en el
+  navegador. El repositorio no distribuye paquetes de terceros.
+
+Resultados de validación con paquetes descargados para pruebas (no incluidos en
+el repositorio): consulta **[docs/PRUEBAS_TEXTURAS.md](docs/PRUEBAS_TEXTURAS.md)**.
+Incluye pruebas con un pack Java completo (132/132 texturas), un pack Java
+parcial importado desde el selector de archivos, dos packs Bedrock `.mcpack`
+(126/132) y un pack 32× reducido a 16× (107/132).
+
+---
+
+## Tecnologías
+
+- **HTML5 Canvas + WebGL 1** para el mundo 3D, el cielo y las entidades.
+- **Canvas 2D** para generar el atlas de texturas, iconos, corazones, burbujas y
+  el fondo animado del menú.
+- **JavaScript ES2020**, sin frameworks ni bundler; scripts clásicos cargados en
+  orden.
+- **CSS pixel-art** propio, con tipografías del sistema (sin fuentes externas).
+- **Web Audio API** para todos los sonidos y la música generativa.
+- **localStorage** para partida, ajustes y atlas texturizado.
+- **`DecompressionStream('deflate-raw')`** para leer ZIP de paquetes de texturas
+  sin librerías externas.
+- **Node.js** (opcional) solo para el servidor estático de desarrollo.
+
+---
+
+## Estructura del proyecto
+
+```text
+cubemundo/
+├─ index.html                 # Punto de entrada: menús, pantallas y canvas
+├─ README.md
+├─ LICENSE                    # MIT, Emilianordz-dev
+├─ CHANGELOG.md
+├─ package.json               # Scripts de servidor local, sin dependencias
+├─ iniciar.bat                # Lanzador de Windows
+├─ .gitignore
+├─ .gitattributes
+├─ .nojekyll                  # Para GitHub Pages
+├─ src/
+│  ├─ css/
+│  │  └─ style.css            # Interfaz pixel-art completa
+│  ├─ js/
+│  │  ├─ config.js            # Constantes y ajustes por defecto
+│  │  ├─ utils.js             # Matemáticas, matrices, ruido, colisiones, mallas
+│  │  ├─ blocks.js            # Registro de bloques, objetos, herramientas, botín
+│  │  ├─ recipes.js           # Recetas de crafteo, fundición y combustible
+│  │  ├─ inventory.js         # Pilas, inventario, cuadrícula y datos del horno
+│  │  ├─ textures.js          # Generador procedural de texturas y atlas
+│  │  ├─ zip.js               # Lector ZIP mínimo (stored + deflate)
+│  │  ├─ texturepack.js       # Importador Java/Bedrock y persistencia
+│  │  ├─ world.js             # Chunks, biomas, cuevas, luz, hornos y guardado
+│  │  ├─ mesher.js            # Mallas, caras ocultas, AO y luz suave
+│  │  ├─ renderer.js          # WebGL, cielo, entidades, agua y partículas
+│  │  ├─ particles.js         # Partículas de bloques, agua, comida y brillos
+│  │  ├─ entities.js          # Criaturas, IA, combate, objetos en el suelo
+│  │  ├─ sound.js             # Síntesis de audio y música
+│  │  ├─ menu-bg.js           # Fondo animado del menú
+│  │  ├─ player.js            # Cámara, física, minado, colocación y salud
+│  │  ├─ ui.js                # HUD, menús, inventario, crafteo, recetas y chat
+│  │  └─ main.js              # Arranque, bucle, streaming, entrada y guardado
+│  └─ assets/
+│     └─ README.md            # Explica que todo el arte se genera por código
+├─ tools/
+│  └─ serve.mjs               # Servidor estático sin dependencias
+├─ docs/
+│  ├─ PLAN.md
+│  ├─ ARQUITECTURA.md
+│  ├─ CAMBIOS_v0.1.0.md
+│  ├─ MOBS.md
+│  ├─ PRUEBAS_TEXTURAS.md
+│  ├─ PRUEBAS_COLISIONES.md
+│  ├─ PRUEBAS_ENTIDADES.md
+│  ├─ captura-juego.jpg
+│  ├─ captura-menu.jpg
+│  ├─ captura-texturas.jpg
+│  ├─ captura-mobs.jpg
+│  ├─ captura-conejo.jpg
+│  └─ captura-esqueleto.jpg
+```
+
+`test-packs/` es una carpeta local ignorada por Git; no forma parte del
+repositorio publicado.
+
+---
+
+## Rendimiento y compatibilidad
+
+- Ajuste **Distancia de render** de 2 a 8 chunks (por defecto 4). Súbelo si tu
+  equipo puede; bájalo para más FPS.
+- **Calidad de pixel** permite renderizar a menos resolución y escalar.
+- F3 muestra FPS, chunks mallados, triángulos, draw calls, memoria y GPU.
+- Recomendado: Chrome, Edge o Firefox actualizados con WebGL habilitado.
+- La importación de paquetes requiere un navegador con `DecompressionStream`;
+  Chrome/Edge/Firefox modernos lo incluyen.
+- El juego usa `localStorage`; si está bloqueado, se puede jugar, pero no se
+  guardará la partida ni el atlas importado.
+
+---
+
+## Roadmap
+
+- [ ] Más biomas, estructuras, cuevas y variantes de árboles.
+- [ ] Farming, animales adicionales y sistema de hambre opcional.
+- [ ] Más recetas, decoraciones y bloques de construcción.
+- [ ] Redstone y mecanismos simples.
+- [ ] Multijugador local/online.
+- [ ] Soporte táctil y mandos.
+- [ ] Editor de paquetes de texturas y previsualización antes de aplicar.
+- [ ] Optimización con greedy meshing y chunk workers.
+
+Consulta **[docs/PLAN.md](docs/PLAN.md)** para el plan detallado y
+**[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)** para la explicación técnica.
+
+---
+
+## Autoría y repositorio
+
+**Desarrollado íntegramente por una IA (OpenCode).**
+
+**Publicado en GitHub por [Emilianordz-dev](https://github.com/Emilianordz-dev).**
+
+Repositorio: **https://github.com/Emilianordz-dev/cubemundo**
+
+Cubemundo es un proyecto original de género voxel. No está afiliado, asociado,
+autorizado ni respaldado por terceros. Las marcas y los paquetes de texturas que
+el usuario importe pertenecen a sus respectivos autores y no forman parte de este
+repositorio.
+
+---
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia **MIT**. Consulta
+[LICENSE](LICENSE).
+
+El código y el arte generado por código son obra original del proyecto. Los
+paquetes de texturas importados por el usuario conservan su propia licencia y no
+se incluyen en el repositorio.
+
+---
+
+Desarrollado por IA (OpenCode) · Publicado por Emilianordz-dev.
