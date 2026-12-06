@@ -70,7 +70,7 @@ clara y documentación profesional en GitHub.
 - [x] Mano principal siempre, mano secundaria solo con objeto y F para cambiar.
 - [x] Perspectivas F5 y modelo de jugador 1.875 m / hitbox 1.8×0.6.
 - [x] Importador de texturas revalidado con 178 tiles.
-- [ ] Tag y release `v0.2.0` (pendiente de publicar).
+- [x] Tag y release `v0.2.0`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.2.0
 
 ---
 
