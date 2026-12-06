@@ -1,6 +1,6 @@
 # Cubemundo
 
-Un juego original de construcción y supervivencia por bloques, creado desde cero con HTML5, Canvas/WebGL, CSS y JavaScript puro. **v0.2.0** · Sin frameworks, sin dependencias y sin recursos externos.
+Un juego original de construcción y supervivencia por bloques, creado desde cero con HTML5, Canvas/WebGL, CSS y JavaScript puro. **v0.3.0** · Sin frameworks, sin dependencias y sin recursos externos.
 
 > **Demo en vivo:** https://emilianordz-dev.github.io/cubemundo/
 
@@ -34,6 +34,20 @@ Un juego original de construcción y supervivencia por bloques, creado desde cer
 - **Interfaz completa:** menú animado, carga con consejos, pausa, ajustes, ayuda, créditos, chat de comandos, F3, capturas y pantalla de muerte.
 - **Sin recursos de terceros incluidos:** la base gráfica y sonora se genera por código. Las capturas del README usan esa base.
 
+### Rendimiento (v0.3.0)
+
+La v0.3.0 reescribe las rutas calientes sin cambiar la UX/UI: caché acolchada de chunks, luz y AO en una sola pasada, tablas precalculadas, escrituras directas en arrays tipados, vistas de malla sin copias, buffers dinámicos reutilizados y modelos de criatura cacheados.
+
+| Medida | v0.2.0 | v0.3.0 |
+| --- | ---: | ---: |
+| Mallar 208 chunks | 9.178 ms | **695 ms** |
+| Crear un mundo | 1.348 ms | **547 ms** |
+| FPS con 289 chunks | 56 FPS, p95 33 ms | **60 FPS, p95 16,9 ms** |
+| Heap con 289 chunks | 199 MB | **47 MB** |
+| 74 criaturas + 93 objetos | — | **59,8 FPS, p95 16,8 ms** |
+
+Las cifras son de una prueba automatizada en Chrome headless (1262×704, AMD Radeon integrada, distancia 8). El detalle y la metodología están en **[docs/OPTIMIZACION_0.3.0.md](docs/OPTIMIZACION_0.3.0.md)**.
+
 ### Capturas
 
 | Menú principal | Ajustes de texturas |
@@ -42,7 +56,7 @@ Un juego original de construcción y supervivencia por bloques, creado desde cer
 
 ### Criaturas
 
-![Los diez tipos de criatura en fila](docs/captura-mobs.jpg)
+![Las criaturas en fila](docs/captura-mobs.jpg)
 
 | Conejo (rediseño 26.1) | Esqueleto con costillas 3D |
 | --- | --- |
@@ -227,6 +241,7 @@ cubemundo/
 │  ├─ PRUEBAS_COLISIONES.md
 │  ├─ PRUEBAS_ENTIDADES.md
 │  ├─ PRUEBAS_NETHER.md
+│  ├─ OPTIMIZACION_0.3.0.md
 │  ├─ captura-juego.jpg
 │  ├─ captura-menu.jpg
 │  ├─ captura-texturas.jpg

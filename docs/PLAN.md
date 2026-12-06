@@ -40,6 +40,11 @@ clara y documentación profesional en GitHub.
    - 30 objetos funcionales con recetas reales.
    - Manos de primera persona, mano secundaria con F y perspectivas F5.
    - Modelo del jugador a escala 0.9375 (1.875 m) e hitbox 0.6×1.8.
+9. **Optimización total (0.3.0)**
+   - Caché acolchada de chunks, luz/AO en una pasada y tablas precalculadas.
+   - Generación y luz con escrituras directas y lookups lineales.
+   - Criaturas, colisiones, batches y buffers reutilizables.
+   - Nota legal nueva aplicada a todas las versiones.
 
 ## Próximos pasos
 
@@ -71,6 +76,16 @@ clara y documentación profesional en GitHub.
 - [x] Perspectivas F5 y modelo de jugador 1.875 m / hitbox 1.8×0.6.
 - [x] Importador de texturas revalidado con 178 tiles.
 - [x] Tag y release `v0.2.0`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.2.0
+
+## Criterios de aceptación de v0.3.0
+
+- [x] Mallado de 208 chunks: 9.178 ms → 695 ms (13,2×).
+- [x] Creación de mundo: 1.348 ms → 547 ms (2,46×).
+- [x] 289 chunks: 60 FPS, p95 16,9 ms y heap 47 MB (antes 56 FPS, 33 ms y 199 MB).
+- [x] Criaturas, colisiones, batches y buffers optimizados sin cambiar la UX/UI.
+- [x] Nota legal nueva en la versión actual, v0.1.0 y v0.2.0 (tags, ZIP y releases).
+- [x] 30 objetos, 23/23 recetas y portal O→N→O sin errores de consola.
+- [ ] Tag y release `v0.3.0` (pendiente de publicar).
 
 ---
 

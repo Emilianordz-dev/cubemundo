@@ -4,6 +4,43 @@ Todos los cambios importantes de Cubemundo se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado semántico [SemVer](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-05
+
+### Rendimiento
+
+- **Mallado de chunks 13,2× más rápido:** caché acolchada 18×98×18 con bloques
+  y luz del chunk y sus 8 vecinos, luz/AO en una sola pasada, tablas de
+  desplazamientos enteros y scratch reutilizado.
+- **Creación de mundo 2,46× más rápida** y **heap 4,2× menor** con 289 chunks.
+- **60 FPS estables con 289 chunks** y p95 de 16,9 ms (antes 56 FPS y 33 ms).
+- **Generación de chunks más rápida:** IDs hoistados, escrituras directas en
+  arrays tipados y coordenadas de ruido fuera del bucle vertical.
+- **Luz más rápida:** tabla de paso de luz, índices lineales con bits y cola sin
+  asignaciones por celda.
+- **Criaturas y colisiones:** modelos preparados una vez, cajas y colores
+  reutilizados, colisión booleana sin asignar cajas y fast-path por eje.
+- **Buffers:** `bufferSubData` con capacidad persistente y vistas de malla sin
+  copia.
+
+### Documentación y legal
+
+- Nueva nota legal en `LEGAL.md`, `index.html` y README: Cubemundo implementa de
+  forma deliberada mecánicas y características del género popularizadas por
+  Minecraft; algunas son equivalentes o funcionalmente idénticas. No copia código,
+  texturas, sonidos, modelos, nombres ni marcas de Mojang/Microsoft y no está
+  afiliado a ellos.
+- Nota legal nueva aplicada también a las versiones publicadas **v0.1.0** y
+  **v0.2.0** (tags, ZIP y releases).
+- Nuevo `docs/OPTIMIZACION_0.3.0.md` con metodología y cifras.
+
+### Validado
+
+- 30 objetos y texturas presentes; 23/23 recetas correctas.
+- Portal O→N y N→O verificado, incluido el retorno desde el portal del Nether.
+- F5 y perspectivas sin errores.
+- 74 criaturas + 93 objetos: 59,8 FPS, p95 16,8 ms.
+- Sin errores de consola en las pruebas de mundo, Nether, objetos y criaturas.
+
 ## [0.2.0] - 2026-12-05
 
 ### Añadido

@@ -278,9 +278,38 @@ aplican los cambios.
 - La UI permite bajar resolución interna, distancia y nubes.
 - F3 expone draw calls, triángulos, chunks, entidades, memoria y GPU.
 
+### Optimización 0.3.0
+
+- **Caché de malla:** cada chunk se malla contra una caché acolchada de
+  18×98×18 con bloques y luz del propio chunk y de sus 8 vecinos. Se eliminan
+  `Math.floor`, claves de texto y `Map.get` del bucle de caras.
+- **Luz y AO:** tabla de desplazamientos enteros y una sola pasada por esquina;
+  sin arrays temporales.
+- **MeshBuilder:** escritura directa de los 4 vértices, `subarray` en `finish()`
+  y buffers dinámicos con `bufferSubData`.
+- **Generación:** IDs hoistados, escrituras directas en `Uint8Array`, ruido con
+  coordenadas precalculadas y minerales sin iteradores por celda.
+- **Luz:** `passableById`, índices lineales con bits y cola sin asignaciones.
+- **Criaturas:** modelos preparados una vez, cajas/colores reutilizados,
+  `hasSolidCollision` booleana y fast-path por eje en el movimiento.
+
+Resultados medidos (Chrome headless, 1262×704, AMD Radeon integrada):
+
+| Medida | v0.2.0 | v0.3.0 |
+| --- | ---: | ---: |
+| Mallar 208 chunks | 9.178 ms | 695 ms |
+| Crear un mundo | 1.348 ms | 547 ms |
+| 289 chunks | 56 FPS, p95 33 ms | 60 FPS, p95 16,9 ms |
+| Heap | 199 MB | 47 MB |
+
+Detalle completo: **[OPTIMIZACION_0.3.0.md](OPTIMIZACION_0.3.0.md)**.
+
 ## Decisiones de limpieza
 
-- No se copia código de otros motores.
+- Código y arte originales. Se implementan de forma deliberada mecánicas del
+  género popularizadas por Minecraft; algunas son equivalentes o funcionalmente
+  idénticas, pero no se copian código, texturas, sonidos, modelos ni marcas.
+  Texto completo: **[LEGAL.md](../LEGAL.md)**.
 - No se incluyen texturas, sonidos, fuentes ni modelos de terceros.
 - El importador es una herramienta para que el usuario use sus propios archivos;
   esos archivos no se versionan.

@@ -1,6 +1,6 @@
 # Pruebas del Nether, objetos y perspectivas
 
-Fecha: 2026-12-05 · Versión: 0.2.0
+Fecha: 2026-12-05 · Versión: 0.3.0 (regresión de 0.2.0)
 
 ## Nether
 
@@ -67,6 +67,21 @@ Con 178 tiles internos:
 | Faithful 32x (Bedrock) | 149 / 178 |
 
 Las texturas que faltan conservan la versión procedural.
+
+## Regresión 0.3.0
+
+Prueba automática sobre la versión optimizada:
+
+- 30/30 objetos presentes y con textura.
+- 23/23 recetas de los 30 objetos correctas; cobre bruto → lingote y patata →
+  patata asada en el horno.
+- Portal: 6 bloques de portal, viaje Overworld → Nether y retorno verificado
+  desde el portal del Nether hasta `[21.7, 6.02, 20.45]`.
+- F5: primera persona, tercera detrás y tercera delante.
+- Sin errores de consola en mundo, Nether, objetos ni criaturas.
+- Rendimiento: 208 chunks mallados en 695 ms (antes 9.178 ms), mundo creado en
+  547 ms, 60 FPS con 289 chunks y heap de 47 MB.
+- Estrés de entidades: 74 criaturas + 93 objetos a 59,8 FPS, p95 16,8 ms.
 
 ---
 
