@@ -4,6 +4,15 @@ Todos los cambios importantes de Cubemundo se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado semántico [SemVer](https://semver.org/lang/es/).
 
+## [0.3.1] - 2026-12-05
+
+### Corregido
+
+- **Mano derecha espejada:** el frente de la mano ahora mira hacia la derecha
+  y el hombro sigue en el lado derecho de la pantalla. Se invirtió el winding y
+  el orden UV del brazo para que el espejo no rompa el culling ni la textura.
+- Parche visual pequeño; no cambia la jugabilidad ni el rendimiento.
+
 ## [0.3.0] - 2026-12-05
 
 ### Rendimiento

@@ -49,6 +49,9 @@ el mismo cubo de **4×12×4 px**, no varios segmentos.
 - La mano es **un único cubo rectangular** de 4×12×4 px con la UV clásica de
   la skin: laterales 4×12, arriba/abajo 4×4, manga azul en el hombro y piel en
   la mano. No son cajas separadas.
+- La mano derecha se **espeja horizontalmente** para que el frente mire hacia la
+  derecha, manteniendo el hombro en el lado derecho. El winding y las UV se
+  invierten junto con la geometría para conservar el culling y la textura.
 - Los bloques se dibujan como un cubo 3D pequeño con la transformación
   `item/block` (giro de 45° y escala 0.4).
 - Los objetos no colocables se dibujan con su icono orientado a la cámara,

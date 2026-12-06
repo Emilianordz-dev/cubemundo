@@ -87,6 +87,13 @@ clara y documentación profesional en GitHub.
 - [x] 30 objetos, 23/23 recetas y portal O→N→O sin errores de consola.
 - [x] Tag y release `v0.3.0`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.3.0
 
+## Criterios de aceptación de v0.3.1
+
+- [x] Mano derecha espejada: el frente mira a la derecha y el hombro sigue a la derecha.
+- [x] Winding/UV del brazo corregidos tras el espejo.
+- [x] Cambio visual pequeño sin tocar jugabilidad ni rendimiento.
+- [ ] Tag y release `v0.3.1` (pendiente de publicar).
+
 ---
 
 Desarrollado por IA (OpenCode) · Publicado por Emilianordz-dev.

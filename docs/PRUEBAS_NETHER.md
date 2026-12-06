@@ -83,6 +83,14 @@ Prueba automática sobre la versión optimizada:
   547 ms, 60 FPS con 289 chunks y heap de 47 MB.
 - Estrés de entidades: 74 criaturas + 93 objetos a 59,8 FPS, p95 16,8 ms.
 
+## Regresión 0.3.1
+
+- Mano derecha espejada horizontalmente: el frente de la mano mira a la derecha
+  y el hombro permanece en el lado derecho.
+- Winding y UV del brazo comprobados visualmente para que el espejo no invierta
+  caras ni mueva la manga al extremo equivocado.
+- Sin cambios de jugabilidad ni de rendimiento.
+
 ---
 
 Desarrollado por IA (OpenCode) · Publicado por Emilianordz-dev.
