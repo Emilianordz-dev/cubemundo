@@ -85,7 +85,7 @@ clara y documentación profesional en GitHub.
 - [x] Criaturas, colisiones, batches y buffers optimizados sin cambiar la UX/UI.
 - [x] Nota legal nueva en la versión actual, v0.1.0 y v0.2.0 (tags, ZIP y releases).
 - [x] 30 objetos, 23/23 recetas y portal O→N→O sin errores de consola.
-- [ ] Tag y release `v0.3.0` (pendiente de publicar).
+- [x] Tag y release `v0.3.0`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.3.0
 
 ---
 
