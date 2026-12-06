@@ -7,7 +7,7 @@
 
 window.VC = window.VC || {};
 
-VC.VERSION = '0.1.0';
+VC.VERSION = '0.2.0';
 VC.GAME_TITLE = 'Cubemundo';
 VC.GAME_SUBTITLE = 'Explora · Construye · Sobrevive';
 
@@ -108,7 +108,8 @@ VC.BIOME_COLORS = Object.freeze({
   desert: '#c9ad63',
   mountains: '#8b8f8c',
   snowy: '#dce6e8',
-  river: '#4f88b8'
+  river: '#4f88b8',
+  nether: '#7a2b2b'
 });
 
 VC.BIOME_NAMES = Object.freeze({
@@ -121,7 +122,8 @@ VC.BIOME_NAMES = Object.freeze({
   desert: 'Desierto',
   mountains: 'Montañas',
   snowy: 'Tundra nevada',
-  river: 'Río'
+  river: 'Río',
+  nether: 'Nether'
 });
 
 /* Direcciones de caras (orden: +Z, -Z, +X, -X, +Y, -Y) ---------------------*/
@@ -146,6 +148,7 @@ VC.KEY_BINDINGS = Object.freeze({
   sneak: ['ShiftLeft', 'ShiftRight'],
   sprint: ['ControlLeft', 'ControlRight'],
   inventory: ['KeyE'],
+  offhand: ['KeyF'],
   drop: ['KeyQ'],
   debug: ['F3'],
   screenshot: ['F2'],

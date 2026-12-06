@@ -35,6 +35,7 @@ Comprobar que las diez criaturas:
 | Esqueleto | 0.60 × 1.99 | 36 | 2.000 |
 | Creeper | 0.60 × 1.70 | 13 | 1.625 |
 | Araña | 1.40 × 0.90 | 27 | 0.813 |
+| Puerco zombi | 0.60 × 1.95 | 16 | 2.000 |
 
 La altura visual puede superar la hitbox en orejas, cuernos, cresta o patas,
 igual que en el juego de referencia. La hitbox no se deforma para seguir al

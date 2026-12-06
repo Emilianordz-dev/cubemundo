@@ -1,7 +1,7 @@
 # Investigación de criaturas: medidas y proporciones
 
-Este documento recoge la investigación usada para construir los diez tipos de
-criatura de Cubemundo. **No se ha copiado ningún modelo, textura o código de
+Este documento recoge la investigación usada para construir las diez
+criaturas del Overworld y el puerco zombi del Nether. **No se ha copiado ningún modelo, textura o código de
 Minecraft**: se usaron las medidas publicadas como referencia y después se
 construyeron cajas originales para el renderer de Cubemundo.
 
@@ -52,6 +52,7 @@ construyeron cajas originales para el renderer de Cubemundo.
 | Esqueleto (skeleton) | 0.60 | 1.99 | 1.74 | Hostil |
 | Creeper | 0.60 | 1.70 | 1.445 | Hostil |
 | Araña (spider) | 1.40 | 0.90 | 0.65 | Hostil |
+| Puerco zombi (pigman) | 0.60 | 1.95 | 1.74 | Neutro/hostil |
 
 Los valores de la tabla se aplican directamente a `width`/`height` en
 `MOB_STATS`; son los que usan las colisiones, el apuntado y el combate.
@@ -88,6 +89,7 @@ de referencia.
 | Esqueleto | rejilla 0.500 × 0.750 × 0.250; 4 pares de costillas + columna + esternón + pelvis | 0.500 × 0.500 × 0.500 | brazos y piernas 0.125 × 0.750 × 0.125 | 2.000 |
 | Creeper | 0.500 × 0.750 × 0.250 | 0.500 × 0.500 × 0.500 | 4 patas 0.250 × 0.375 × 0.250 | 1.625 |
 | Araña | cuerpo 0.375³; tórax 0.625 × 0.500 × 0.750 | 0.500 × 0.500 × 0.500 | 8 patas de 1.000 de largo, en dos tramos | 0.813 |
+| Puerco zombi | 0.500 × 0.750 × 0.250; bandas doradas | 0.500³; hocico 0.200 × 0.120 × 0.080 | brazos y piernas 0.250 × 0.750 × 0.250 | 2.000 |
 
 La altura visual puede superar la hitbox (orejas del conejo, cuernos de la vaca,
 patas de la araña), igual que en el juego de referencia. La hitbox nunca se
@@ -155,6 +157,9 @@ La hitbox sigue siendo `0.6×1.99`; el modelo visual mide 2.0 bloques.
   suelta pólvora.
 - **Araña:** rápida y hostil, con ocho patas articuladas en dos tramos, ojos
   rojos y hitbox ancha de 1.4 bloques.
+- **Puerco zombi del Nether:** humanoides rosados con camiseta verde y bandas
+  doradas; aparece en el Nether, es neutral (solo ataca si lo provocas) y
+  suelta oro. Su modelo usa 16 cajas.
 - **Sonidos:** cada tipo tiene sonidos sintetizados de ambiente, daño y muerte;
   el creeper tiene siseo y explosión.
 - **Botín:** cerdo → chuleta; vaca → filete; oveja → cordero y lana; gallina →
@@ -166,8 +171,9 @@ La hitbox sigue siendo `0.6×1.99`; el modelo visual mide 2.0 bloques.
 
 ![Los diez tipos de criatura en fila](captura-mobs.jpg)
 
-Los diez modelos se generaron con el mismo renderer de cajas del juego y la
-misma base de texturas procedurales. No se usaron skins ni geometrías de
+Los diez modelos del Overworld se generaron con el mismo renderer de cajas del
+juego y la misma base de texturas procedurales; el puerco zombi se añadió en
+0.2.0 con la misma técnica. No se usaron skins ni geometrías de
 terceros en el repositorio. Los primeros planos del conejo y del esqueleto
 están en las secciones anteriores.
 

@@ -4,6 +4,47 @@ Todos los cambios importantes de Cubemundo se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado semántico [SemVer](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-12-05
+
+### Añadido
+
+- **Nether funcional:** marco de obsidiana, mechero, viaje bidireccional,
+  generación propia con mar de lava, netherrack, arena de almas, cuarzo,
+  magma y glowstone, sala segura de llegada, enlace por coordenadas 1:8 y
+  guardado de ambas dimensiones.
+- **30 objetos funcionales reales:** cobre bruto/lingote/pepitas, pico, hacha,
+  pala y espada de cobre, tijeras, cubos de agua/lava/leche, brújula, reloj,
+  patata, patata asada, zanahoria, zanahoria dorada, azúcar, tarta de calabaza,
+  cuenco, estofados, manzana dorada, farol, antorcha/farol de almas y
+  antorcha/farol de cobre. Recetas de Minecraft 1.21.4/1.21.9.
+- **Manos en primera persona:** mano principal siempre visible y mano
+  secundaria solo con objeto. Un cubo 4×12×4 px con UV de skin, no varias
+  cajas. Tecla F para intercambiar y slot de mano secundaria en el HUD.
+- **Perspectivas F5:** primera persona, tercera detrás y tercera delante, con
+  modelo de jugador a escala 0.9375 y cámara con detección de paredes.
+- **Puerco zombi** en el Nether, con modelo propio y botín de oro.
+- **Comandos** `/dimension` y `/perspective`.
+- **Documentación** `NETHER.md`, `OBJETOS.md` y `PRUEBAS_NETHER.md`.
+
+### Corregido
+
+- Hitbox y modelo del jugador verificados: 0.6×1.8 y 1.62 de ojos; modelo
+  visual 1.875 m.
+- La carga inicial se limita a 25 chunks y el resto se genera en streaming,
+  evitando esperas largas con render distance alto.
+- La mano vacía es un cubo 3D de 4×12×4; los bloques sostenidos usan un cubo
+  3D y los objetos su icono orientado a la cámara, sin quedar de canto.
+- Corregida la receta del hacha de cobre (patrón 2×3) y la textura de la
+  patata para que se lea como un óvalo y no como un cuadrado.
+
+### Validado
+
+- Portal: 6 bloques de portal, viaje O→N y N→O, persistencia tras recargar.
+- Tijeras, cubo de leche, cubo de agua, brújula y reloj.
+- 25 chunks del Nether con 304 730 netherrack, 84 glowstone y 4 puercos zombis.
+- Texturas: Java 166/178, parcial 27/178, Bedrock 169/178, 32× 149/178.
+- Sin errores de consola.
+
 ## [0.1.0] - 2026-12-05
 
 ### Corregido
@@ -29,9 +70,9 @@ y el versionado semántico [SemVer](https://semver.org/lang/es/).
 - Crafteo 2×2 y 3×3, recetas con forma, sin forma y reflejadas, libro de recetas
   y auto-relleno.
 - Horno con combustible, fundición, cocción, progreso y bloque encendido.
-- **Diez criaturas** con hitbox exacta de Java y modelos de cajas basados en
+- **Once criaturas** con hitbox exacta de Java y modelos de cajas basados en
   medidas Bedrock: cerdo, vaca, oveja, gallina, conejo, lobo, zombi, esqueleto,
-  creeper y araña. IA de paseo, huida, persecución, salto, caída lenta de la
+  creeper, araña y puerco zombi del Nether. IA de paseo, huida, persecución, salto, caída lenta de la
   gallina, salto alto del conejo, combustión solar y despawn.
 - **Creeper explosivo:** se detiene, sisea, se hincha durante 1.5 s y explota
   rompiendo bloques y dañando por proximidad; si se mata antes suelta pólvora.

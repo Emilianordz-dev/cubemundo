@@ -850,6 +850,7 @@
    * -----------------------------------------------------------------------*/
   const TOOL_PALETTES = {
     wooden: ['#8a5a32', '#b07b47', '#5b3a20'],
+    copper: ['#b46a3c', '#e08a55', '#7d4127'],
     stone: ['#777777', '#9d9d9d', '#4d4d4d'],
     iron: ['#c7cdd1', '#eef1f3', '#7d858b'],
     golden: ['#e0b62f', '#ffe27a', '#98751a'],
@@ -1202,6 +1203,48 @@
       }
       case 'obsidian': return genObsidian(rng);
       case 'glowstone': return genGlowstone(rng);
+      case 'netherrack': return genNetherrack(rng);
+      case 'soul_sand': return genSoulSand(rng);
+      case 'quartz_ore': return genQuartzOre(rng);
+      case 'magma': return genMagma(rng);
+      case 'nether_bricks': return genNetherBricks(rng);
+      case 'nether_portal': return genNetherPortal(rng);
+      case 'flint': return genFlint(rng);
+      case 'flint_and_steel': return genFlintAndSteel(rng);
+      case 'nether_brick': return genNetherBrickItem(rng);
+      case 'quartz': return genQuartzItem(rng);
+      case 'player_arm': return genPlayerArm(rng);
+      case 'copper_ore': return genCopperOre(rng);
+      case 'sugar_cane': return genSugarCane(rng);
+      case 'red_mushroom': return genMushroom(rng, true);
+      case 'brown_mushroom': return genMushroom(rng, false);
+      case 'lantern': return genLantern(rng, false);
+      case 'copper_lantern': return genLantern(rng, true);
+      case 'soul_torch': return genTorchItem(rng, '#4d7dff', '#1c2d66');
+      case 'copper_torch': return genTorchItem(rng, '#7bd65b', '#2d6b33');
+      case 'raw_copper': return genRawCopper(rng);
+      case 'copper_ingot': return genIngot(rng, '#b46a3c', '#e6a072', '#7d4127');
+      case 'copper_nugget': return genNugget(rng, '#c97545');
+      case 'iron_nugget': return genNugget(rng, '#c7cdd1');
+      case 'gold_nugget': return genNugget(rng, '#e0b62f');
+      case 'sugar': return genSugar(rng);
+      case 'egg': return genEgg(rng);
+      case 'potato': return genPotato(rng, false);
+      case 'baked_potato': return genPotato(rng, true);
+      case 'carrot': return genCarrot(rng, false);
+      case 'golden_carrot': return genCarrot(rng, true);
+      case 'pumpkin_pie': return genPie(rng);
+      case 'bowl': return genBowl(rng);
+      case 'mushroom_stew': return genStew(rng, false);
+      case 'rabbit_stew': return genStew(rng, true);
+      case 'golden_apple': return genGoldenApple(rng);
+      case 'shears': return genShears(rng);
+      case 'bucket': return genBucket(rng, null);
+      case 'water_bucket': return genBucket(rng, '#3d8fd1');
+      case 'lava_bucket': return genBucket(rng, '#e2641f');
+      case 'milk_bucket': return genBucket(rng, '#f2efe6');
+      case 'compass': return genCompass(rng);
+      case 'clock': return genClock(rng);
       case 'sea_lantern': return genSeaLantern(rng);
       case 'glass': return genGlass(rng);
       case 'bricks': return genBricks(rng);
@@ -1316,6 +1359,460 @@
     rect(g, 4, 4, 1, 8, light);
     pixel(g, 6, 6, '#ffffff');
     pixel(g, 10, 10, dark);
+    return c;
+  }
+
+  /* -------------------------------------------------------------------------
+   * Nether
+   * -----------------------------------------------------------------------*/
+  function genNetherrack(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    fill(g, '#5c2525');
+    bgNoise(g, rng, ['#4a1d1d', '#6b2b2b', '#7a3131', '#3e1717', '#692828'], 0.95);
+    for (let i = 0; i < 12; i++) {
+      const x = rng.int(1, 14);
+      const y = rng.int(1, 14);
+      pixel(g, x, y, rng.pick(['#351313', '#8a3a3a', '#421919']));
+      if (rng.chance(0.5)) pixel(g, x, y + 1, '#321212');
+    }
+    for (let i = 0; i < 5; i++) {
+      line(g, rng.int(0, 15), rng.int(0, 15), rng.int(0, 15), rng.int(0, 15), '#421919');
+    }
+    return c;
+  }
+
+  function genSoulSand(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    fill(g, '#6b4a35');
+    bgNoise(g, rng, ['#5a3a2a', '#7d5a41', '#4c3024', '#88664b'], 0.9);
+    /* Rostros atrapados en la arena */
+    for (let i = 0; i < 3; i++) {
+      const x = rng.int(2, 11);
+      const y = rng.int(2, 11);
+      pixel(g, x, y, '#2b1a12');
+      pixel(g, x + 3, y, '#2b1a12');
+      pixel(g, x + 1, y + 2, '#2b1a12');
+      pixel(g, x + 2, y + 2, '#2b1a12');
+      pixel(g, x + 1, y + 3, '#2b1a12');
+    }
+    return c;
+  }
+
+  function genQuartzOre(rng) {
+    const c = genNetherrack(rng);
+    const g = context(c);
+    for (let i = 0; i < 5; i++) {
+      const x = rng.int(1, 12);
+      const y = rng.int(1, 12);
+      pixel(g, x, y, '#f2eee2');
+      pixel(g, x + 1, y, '#d8d3c7');
+      pixel(g, x, y + 1, '#c7c1b5');
+      if (rng.chance(0.7)) pixel(g, x + 1, y + 1, '#ffffff');
+    }
+    return c;
+  }
+
+  function genMagma(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    fill(g, '#2b1713');
+    bgNoise(g, rng, ['#24110e', '#3a1d17', '#1c0c0a'], 0.9);
+    for (let i = 0; i < 7; i++) {
+      const x = rng.int(0, 15);
+      const y = rng.int(0, 15);
+      line(g, x, y, x + rng.int(-4, 4), y + rng.int(-4, 4), rng.pick(['#ff6a1a', '#ff8c2b']));
+      pixel(g, U.clamp(x + 1, 0, 15), U.clamp(y + 1, 0, 15), '#ffd05a');
+    }
+    for (let i = 0; i < 6; i++) {
+      pixel(g, rng.int(0, 15), rng.int(0, 15), '#5a2a1d');
+    }
+    return c;
+  }
+
+  function genNetherBricks(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    fill(g, '#241014');
+    for (let row = 0; row < 4; row++) {
+      const offset = row % 2 === 0 ? 0 : 4;
+      for (let col = -1; col < 3; col++) {
+        const x = col * 8 + offset;
+        const y = row * 4;
+        rect(g, x + 1, y + 1, 6, 3, rng.pick(['#4a1d24', '#55232a', '#3f171d']));
+        rect(g, x + 1, y + 1, 6, 1, '#672b34');
+        pixel(g, x + 2, y + 2, '#7a3540');
+      }
+    }
+    return c;
+  }
+
+  function genNetherPortal(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    fill(g, '#4c0a77');
+    for (let i = 0; i < 16; i++) {
+      const v = rng.range(0, 1);
+      const color = v < 0.45 ? '#68159b' : v < 0.82 ? '#9a32e0' : '#c86bff';
+      line(g, i, 0, i + rng.int(-3, 3), 15, color);
+    }
+    for (let i = 0; i < 8; i++) {
+      pixel(g, rng.int(0, 15), rng.int(0, 15), rng.pick(['#d99bff', '#b44cff', '#f0c8ff']));
+    }
+    return c;
+  }
+
+  function genCopperOre(rng) {
+    const c = genStone(rng, '#7d7d7d');
+    const g = context(c);
+    for (let i = 0; i < 8; i++) {
+      const x = rng.int(1, 12);
+      const y = rng.int(1, 12);
+      pixel(g, x, y, '#c97545');
+      pixel(g, x + 1, y, '#e6a072');
+      pixel(g, x, y + 1, '#8f4a2b');
+    }
+    return c;
+  }
+
+  function genSugarCane(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let x = 5; x <= 10; x += 2) {
+      for (let y = 2; y < 16; y++) {
+        pixel(g, x, y, rng.chance(0.2) ? '#5d9b3f' : '#77b84c');
+        pixel(g, x + 1, y, '#3f712f');
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const y = rng.int(5, 13);
+      line(g, 4, y, 11, y - 2, '#a8d26b');
+    }
+    return c;
+  }
+
+  function genMushroom(rng, red) {
+    const c = makeCanvas();
+    const g = context(c);
+    const cap = red ? '#c63b32' : '#9b7653';
+    const light = red ? '#e66a5a' : '#b99168';
+    const stem = '#e8dcc0';
+    rect(g, 7, 8, 2, 6, stem);
+    rect(g, 6, 13, 4, 1, '#c9b89b');
+    rect(g, 4, 3, 8, 5, cap);
+    rect(g, 5, 2, 6, 1, light);
+    rect(g, 3, 5, 2, 2, cap);
+    rect(g, 11, 5, 2, 2, cap);
+    if (red) {
+      pixel(g, 6, 4, '#f2e7d2');
+      pixel(g, 9, 4, '#f2e7d2');
+      pixel(g, 8, 6, '#f2e7d2');
+    }
+    return c;
+  }
+
+  function genLantern(rng, copper) {
+    const c = makeCanvas();
+    const g = context(c);
+    const metal = copper ? '#b46a3c' : '#6f777c';
+    const light = copper ? '#e6a072' : '#aeb6bb';
+    rect(g, 6, 1, 4, 2, metal);
+    rect(g, 4, 3, 8, 2, metal);
+    rect(g, 5, 5, 6, 7, '#3b2a1c');
+    rect(g, 6, 6, 4, 5, '#ffd36a');
+    rect(g, 7, 7, 2, 3, '#fff2b0');
+    rect(g, 3, 12, 10, 3, metal);
+    rect(g, 4, 12, 8, 1, light);
+    pixel(g, 3, 5, metal);
+    pixel(g, 12, 5, metal);
+    return c;
+  }
+
+  function genTorchItem(rng, flame, dark) {
+    const c = makeCanvas();
+    const g = context(c);
+    rect(g, 7, 6, 2, 9, '#7a5a35');
+    rect(g, 8, 6, 1, 9, '#5d4126');
+    rect(g, 6, 4, 4, 3, flame);
+    rect(g, 7, 3, 2, 1, '#ffffff');
+    pixel(g, 6, 5, dark);
+    return c;
+  }
+
+  function genRawCopper(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let i = 0; i < 7; i++) {
+      const x = rng.int(3, 11);
+      const y = rng.int(4, 12);
+      rect(g, x, y, rng.int(2, 4), rng.int(2, 3), rng.pick(['#b8693b', '#d98c55', '#8a4a2a']));
+    }
+    return c;
+  }
+
+  function genNugget(rng, color) {
+    const c = makeCanvas();
+    const g = context(c);
+    const dark = shadeHex(color, -35);
+    const light = shadeHex(color, 35);
+    rect(g, 6, 7, 5, 4, color);
+    rect(g, 7, 6, 3, 2, light);
+    rect(g, 6, 10, 5, 1, dark);
+    pixel(g, 8, 8, '#ffffff');
+    return c;
+  }
+
+  function genSugar(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let i = 0; i < 12; i++) {
+      const x = rng.int(3, 12);
+      const y = rng.int(3, 12);
+      pixel(g, x, y, '#ffffff');
+      pixel(g, x + 1, y, '#e8e8e8');
+    }
+    return c;
+  }
+
+  function genEgg(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let y = 4; y < 13; y++) {
+      const r = y < 7 ? (y - 3) * 0.9 : (14 - y) * 0.9;
+      for (let x = 8 - r; x <= 8 + r; x++) pixel(g, Math.round(x), y, '#f2ead6');
+    }
+    rect(g, 6, 6, 2, 2, '#ffffff');
+    pixel(g, 10, 9, '#d6cbb3');
+    return c;
+  }
+
+  function genPotato(rng, baked) {
+    const c = makeCanvas();
+    const g = context(c);
+    const base = baked ? '#b0763d' : '#c9a15c';
+    const dark = baked ? '#6f3f1d' : '#7d5a2e';
+    const light = baked ? '#d69a58' : '#e1bf7d';
+    /* Óvalo irregular: deja las esquinas transparentes para que el icono
+     * se lea como una patata y no como un cuadrado. */
+    for (let y = 4; y <= 12; y++) {
+      const dy = (y - 8) / 4.3;
+      const rx = Math.sqrt(Math.max(0, 1 - dy * dy)) * 4.3;
+      for (let x = Math.floor(8 - rx); x <= Math.ceil(8 + rx); x++) {
+        pixel(g, x, y, base);
+      }
+    }
+    for (let x = 5; x <= 10; x++) pixel(g, x, 11, dark);
+    for (const [x, y] of [[6, 6], [9, 7], [7, 9]]) pixel(g, x, y, dark);
+    rect(g, 5, 5, 2, 1, light);
+    pixel(g, 10, 10, dark);
+    return c;
+  }
+
+  function genCarrot(rng, golden) {
+    const c = makeCanvas();
+    const g = context(c);
+    const base = golden ? '#e8c43d' : '#e07a2f';
+    const light = golden ? '#ffe67a' : '#f2a15b';
+    const dark = golden ? '#a4841a' : '#9c451b';
+    rect(g, 7, 4, 3, 10, base);
+    rect(g, 8, 5, 1, 8, light);
+    rect(g, 6, 13, 3, 1, dark);
+    line(g, 8, 2, 5, 5, '#4d8f39');
+    line(g, 8, 2, 11, 4, '#4d8f39');
+    return c;
+  }
+
+  function genPie(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let y = 5; y < 13; y++) {
+      const r = 6 - Math.abs(y - 9) * 0.4;
+      for (let x = 8 - r; x <= 8 + r; x++) pixel(g, Math.round(x), y, '#d98a35');
+    }
+    rect(g, 3, 4, 10, 2, '#e8c06a');
+    rect(g, 4, 12, 8, 2, '#b06a2c');
+    for (let i = 0; i < 6; i++) pixel(g, rng.int(5, 10), rng.int(7, 10), '#f0b24a');
+    return c;
+  }
+
+  function genBowl(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    rect(g, 3, 7, 10, 2, '#8a5a32');
+    rect(g, 4, 9, 8, 4, '#a06a3c');
+    rect(g, 5, 12, 6, 2, '#6d4426');
+    rect(g, 4, 7, 8, 1, '#b07b47');
+    return c;
+  }
+
+  function genStew(rng, rabbit) {
+    const c = genBowl(rng);
+    const g = context(c);
+    rect(g, 4, 6, 8, 3, rabbit ? '#8b5a36' : '#8c7a5a');
+    for (let i = 0; i < 8; i++) {
+      pixel(g, rng.int(4, 11), rng.int(6, 8),
+        rabbit ? rng.pick(['#d69a58', '#e07a2f', '#6f9a45']) : rng.pick(['#c9a15c', '#e8dcc0', '#9b7653']));
+    }
+    return c;
+  }
+
+  function genGoldenApple(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let y = 4; y < 13; y++) {
+      for (let x = 4; x < 12; x++) {
+        if (Math.hypot((x - 8) / 1.5, (y - 8.5) / 1.2) < 4.2) pixel(g, x, y, '#e8c43d');
+      }
+    }
+    rect(g, 6, 6, 2, 2, '#ffe67a');
+    line(g, 8, 3, 10, 1, '#6d4c2c');
+    pixel(g, 11, 2, '#4d8f39');
+    return c;
+  }
+
+  function genShears(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    line(g, 4, 12, 11, 4, '#c7cdd1');
+    line(g, 5, 13, 12, 5, '#eef1f3');
+    line(g, 12, 12, 5, 4, '#9da5aa');
+    line(g, 11, 13, 4, 5, '#7d858b');
+    pixel(g, 4, 4, '#5d656a');
+    pixel(g, 12, 4, '#5d656a');
+    rect(g, 3, 3, 3, 2, '#8d959a');
+    rect(g, 10, 3, 3, 2, '#8d959a');
+    return c;
+  }
+
+  function genBucket(rng, fluid) {
+    const c = makeCanvas();
+    const g = context(c);
+    rect(g, 4, 4, 8, 2, '#9da5aa');
+    rect(g, 3, 6, 10, 8, '#7d858b');
+    rect(g, 4, 7, 8, 6, '#5d656a');
+    if (fluid) {
+      rect(g, 5, 6, 6, 2, fluid);
+      rect(g, 6, 5, 4, 1, shadeHex(fluid, 20));
+    }
+    rect(g, 4, 13, 8, 1, '#4a5054');
+    return c;
+  }
+
+  function genCompass(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let y = 2; y < 14; y++) {
+      for (let x = 2; x < 14; x++) {
+        if (Math.hypot(x - 8, y - 8) < 6) pixel(g, x, y, '#b9a46a');
+      }
+    }
+    rect(g, 5, 5, 6, 6, '#2f3b44');
+    line(g, 8, 8, 10, 5, '#e04a3a');
+    line(g, 8, 8, 6, 11, '#e8e8e8');
+    pixel(g, 8, 8, '#ffffff');
+    return c;
+  }
+
+  function genClock(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    for (let y = 2; y < 14; y++) {
+      for (let x = 2; x < 14; x++) {
+        if (Math.hypot(x - 8, y - 8) < 6) pixel(g, x, y, '#b9a46a');
+      }
+    }
+    rect(g, 5, 5, 6, 6, '#e8e2cc');
+    line(g, 8, 8, 8, 5, '#2f3b44');
+    line(g, 8, 8, 10, 9, '#2f3b44');
+    pixel(g, 8, 8, '#e04a3a');
+    return c;
+  }
+
+  function genPlayerArm(rng) {
+    /* UV clásica 4×12×4 (16×16): arriba/abajo 4×4, laterales 4×12.
+     * La manga azul ocupa la parte alta (hombro) y la piel el antebrazo. */
+    const c = makeCanvas();
+    const g = context(c);
+    fill(g, '#d9a273');
+    const sideRegions = [[0, 4], [4, 4], [8, 4], [12, 4]];
+    for (const [x0, y0] of sideRegions) {
+      for (let y = 0; y < 12; y++) {
+        for (let x = 0; x < 4; x++) {
+          let color;
+          if (y < 5) {
+            color = rng.chance(0.15) ? '#356496' : '#3d73aa';
+          } else if (y < 6) {
+            color = rng.chance(0.4) ? '#2c5582' : '#345f8f';
+          } else {
+            color = rng.chance(0.14) ? '#c58d60' : '#d9a273';
+          }
+          pixel(g, x0 + x, y0 + y, color);
+        }
+      }
+    }
+    /* Cara superior del hombro: manga. Cara inferior de la mano: piel. */
+    for (let y = 0; y < 4; y++) {
+      for (let x = 4; x < 8; x++) pixel(g, x, y, rng.chance(0.15) ? '#356496' : '#3d73aa');
+      for (let x = 8; x < 12; x++) pixel(g, x, y, rng.chance(0.14) ? '#c58d60' : '#d9a273');
+    }
+    rect(g, 0, 9, 4, 1, '#8c5c3c');
+    rect(g, 4, 9, 4, 1, '#8c5c3c');
+    rect(g, 8, 9, 4, 1, '#8c5c3c');
+    rect(g, 12, 9, 4, 1, '#8c5c3c');
+    return c;
+  }
+
+  function genFlint(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    rect(g, 5, 3, 6, 10, '#3a3a3a');
+    rect(g, 6, 2, 4, 3, '#555555');
+    rect(g, 7, 4, 3, 7, '#2a2a2a');
+    line(g, 6, 4, 9, 12, '#6a6a6a');
+    pixel(g, 7, 3, '#8a8a8a');
+    return c;
+  }
+
+  function genFlintAndSteel(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    /* Cuerpo de acero en forma de L */
+    rect(g, 9, 3, 4, 3, '#b8bcc0');
+    rect(g, 9, 5, 2, 8, '#8e9498');
+    rect(g, 10, 3, 1, 2, '#eef1f3');
+    pixel(g, 12, 4, '#5f676b');
+    /* Pedernal oscuro */
+    rect(g, 4, 7, 4, 5, '#3a3a3a');
+    rect(g, 5, 6, 2, 2, '#565656');
+    /* Chispa */
+    pixel(g, 7, 5, '#ffd35a');
+    pixel(g, 8, 6, '#ff8a2a');
+    pixel(g, 6, 4, '#fff2b0');
+    return c;
+  }
+
+  function genNetherBrickItem(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    rect(g, 3, 5, 10, 6, '#4a1d24');
+    rect(g, 3, 5, 10, 1, '#6b2b34');
+    rect(g, 3, 10, 10, 1, '#2a1014');
+    pixel(g, 5, 7, '#7a3540');
+    pixel(g, 10, 8, '#5c252d');
+    return c;
+  }
+
+  function genQuartzItem(rng) {
+    const c = makeCanvas();
+    const g = context(c);
+    rect(g, 7, 2, 3, 12, '#f2eee2');
+    rect(g, 5, 5, 3, 8, '#ddd8ca');
+    rect(g, 10, 4, 2, 9, '#ffffff');
+    rect(g, 8, 2, 1, 12, '#ffffff');
+    rect(g, 4, 10, 2, 3, '#c9c3b5');
+    pixel(g, 7, 4, '#ffffff');
+    pixel(g, 11, 6, '#e8e3d6');
     return c;
   }
 
@@ -1466,6 +1963,7 @@
       }
       /* Los tiles de herramientas se usan como iconos de objetos. */
       const extra = [
+        'player_arm',
         'wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'golden_pickaxe', 'diamond_pickaxe',
         'wooden_axe', 'stone_axe', 'iron_axe', 'golden_axe', 'diamond_axe',
         'wooden_shovel', 'stone_shovel', 'iron_shovel', 'golden_shovel', 'diamond_shovel',

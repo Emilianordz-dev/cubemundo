@@ -34,6 +34,12 @@ clara y documentación profesional en GitHub.
 7. **Publicación**
    - Repositorio público, README, licencia MIT, changelog, docs y capturas.
    - GitHub Pages, tag y release `v0.1.0`.
+8. **Nether, objetos y manos (0.2.0)**
+   - Nether funcional con portal, generación propia, lava, glowstone, alma,
+     cuarzo, magma, sala segura y puerco zombi.
+   - 30 objetos funcionales con recetas reales.
+   - Manos de primera persona, mano secundaria con F y perspectivas F5.
+   - Modelo del jugador a escala 0.9375 (1.875 m) e hitbox 0.6×1.8.
 
 ## Próximos pasos
 
@@ -56,6 +62,15 @@ clara y documentación profesional en GitHub.
 - [x] README, LICENSE, CHANGELOG y docs.
 - [x] Demo en GitHub Pages: https://emilianordz-dev.github.io/cubemundo/
 - [x] Tag y release `v0.1.0`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.1.0
+
+## Criterios de aceptación de v0.2.0
+
+- [x] Nether: encendido, viaje ida/vuelta, generación, guardado y puerco zombi.
+- [x] 30 objetos con recetas reales, texturas y usos comprobados.
+- [x] Mano principal siempre, mano secundaria solo con objeto y F para cambiar.
+- [x] Perspectivas F5 y modelo de jugador 1.875 m / hitbox 1.8×0.6.
+- [x] Importador de texturas revalidado con 178 tiles.
+- [ ] Tag y release `v0.2.0` (pendiente de publicar).
 
 ---
 

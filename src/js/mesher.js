@@ -245,6 +245,67 @@
       }
     }
 
+    addLantern(world, builder, x, y, z, def) {
+      const uv = this.textures.getUV(def.tex.all || 'lantern');
+      const light = this.packLight(world, x, y, z);
+      const uvRect = [uv.u0, uv.v0, uv.u1, uv.v1];
+      const cx = x + 0.5;
+      const cz = z + 0.5;
+      const y0 = y + 0.18;
+      const y1 = y + 0.82;
+      const h = 0.24;
+      const corners = [
+        [cx - h, y0, cz - h], [cx + h, y0, cz - h],
+        [cx + h, y1, cz - h], [cx - h, y1, cz - h],
+        [cx - h, y0, cz + h], [cx + h, y0, cz + h],
+        [cx + h, y1, cz + h], [cx - h, y1, cz + h]
+      ];
+      const faces = [
+        [4, 5, 6, 7], [1, 0, 3, 2], [5, 1, 2, 6],
+        [0, 4, 7, 3], [7, 6, 2, 3], [0, 1, 5, 4]
+      ];
+      const shades = [0.92, 0.78, 0.84, 0.70, 1.05, 0.55];
+      for (let f = 0; f < 6; f++) {
+        const idx = faces[f];
+        const s = shades[f];
+        builder.quad(
+          corners[idx[0]], corners[idx[1]], corners[idx[2]], corners[idx[3]],
+          uvRect, [light, light, light, light],
+          [s, s, s], [1, 1, 1, 1]
+        );
+      }
+      this.stats.quads += 6;
+    }
+
+    addPortal(world, builder, x, y, z, def, meta) {
+      const uv = this.textures.getUV('nether_portal');
+      const light = this.vertexLight(world, x, y, z);
+      const tint = def.tint || [1, 1, 1];
+      const uvRect = [uv.u0, uv.v0, uv.u1, uv.v1];
+      const axis = meta & 1;
+      /* Plano vertical dentro del bloque, según el eje del marco. */
+      if (axis === 0) {
+        const zz = z + 0.5;
+        builder.doubleQuad(
+          [x + 0.004, y + 0.004, zz],
+          [x + 0.996, y + 0.004, zz],
+          [x + 0.996, y + 0.996, zz],
+          [x + 0.004, y + 0.996, zz],
+          uvRect, light, tint
+        );
+      } else {
+        const xx = x + 0.5;
+        builder.doubleQuad(
+          [xx, y + 0.004, z + 0.004],
+          [xx, y + 0.004, z + 0.996],
+          [xx, y + 0.996, z + 0.996],
+          [xx, y + 0.996, z + 0.004],
+          uvRect, light, tint
+        );
+      }
+      this.stats.quads += 2;
+    }
+
     /* ---------------------------------------------------------------------
      * Construcción principal
      * -------------------------------------------------------------------*/
@@ -279,6 +340,16 @@
             if (def.render === 'fluid') {
               const target = def.name === 'water' ? this.water : this.opaque;
               this.addFluid(world, target, wx, y, wz, id, def);
+              continue;
+            }
+
+            if (def.render === 'portal') {
+              this.addPortal(world, this.opaque, wx, y, wz, def, metas[idx]);
+              continue;
+            }
+
+            if (def.render === 'lantern') {
+              this.addLantern(world, this.opaque, wx, y, wz, def);
               continue;
             }
 

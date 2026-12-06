@@ -705,6 +705,180 @@
   wool('black_wool', 'Lana negra', 'black_wool');
 
   /* -------------------------------------------------------------------------
+   * Nether
+   * Los bloques nuevos se registran al final para no cambiar los IDs
+   * numéricos de los mundos ya guardados.
+   * -----------------------------------------------------------------------*/
+  block('netherrack', {
+    display: 'Netherrack',
+    tex: { all: 'netherrack' },
+    hardness: 0.4,
+    tool: 'pickaxe',
+    tier: 1,
+    requiresTool: true,
+    sound: 'stone',
+    description: 'Roca porosa del Nether. Se rompe rápido con un pico.'
+  });
+
+  block('soul_sand', {
+    display: 'Arena de almas',
+    tex: { all: 'soul_sand' },
+    hardness: 0.5,
+    tool: 'shovel',
+    sound: 'sand',
+    description: 'Arena oscura del Nether. Camina con cuidado.'
+  });
+
+  block('quartz_ore', {
+    display: 'Mena de cuarzo',
+    tex: { all: 'quartz_ore' },
+    hardness: 3.0,
+    tool: 'pickaxe',
+    tier: 1,
+    requiresTool: true,
+    sound: 'stone',
+    drops: 'quartz',
+    description: 'Netherrack con vetas de cuarzo blanco.'
+  });
+
+  block('magma_block', {
+    display: 'Bloque de magma',
+    tex: { all: 'magma' },
+    hardness: 0.5,
+    tool: 'pickaxe',
+    tier: 1,
+    requiresTool: true,
+    light: 3,
+    sound: 'stone',
+    description: 'Piedra ardiente. Brilla tenuemente en la oscuridad.'
+  });
+
+  block('nether_bricks', {
+    display: 'Ladrillos del Nether',
+    tex: { all: 'nether_bricks' },
+    hardness: 2.0,
+    tool: 'pickaxe',
+    tier: 1,
+    requiresTool: true,
+    sound: 'stone',
+    description: 'Ladrillos oscuros típicos de las fortalezas del Nether.'
+  });
+
+  block('nether_portal', {
+    display: 'Portal del Nether',
+    tex: { all: 'nether_portal' },
+    render: 'portal',
+    hardness: -1,
+    light: 14,
+    opaque: false,
+    solid: false,
+    collision: false,
+    transparent: true,
+    item: false,
+    hidden: true,
+    drops: null,
+    description: 'El velo púrpura que conecta ambos mundos.'
+  });
+
+  /* -------------------------------------------------------------------------
+   * Materiales y objetos funcionales
+   * -----------------------------------------------------------------------*/
+  block('copper_ore', {
+    display: 'Mena de cobre',
+    tex: { all: 'copper_ore' },
+    hardness: 3.0,
+    tool: 'pickaxe',
+    tier: 1,
+    requiresTool: true,
+    sound: 'stone',
+    drops: null,
+    description: 'Mena de cobre. Suelta varias pepitas de cobre bruto.'
+  });
+
+  block('sugar_cane', {
+    display: 'Caña de azúcar',
+    tex: { all: 'sugar_cane' },
+    render: 'cross',
+    plant: true,
+    needsSupport: true,
+    hardness: 0,
+    sound: 'plant',
+    description: 'Crece junto al agua. Se convierte en azúcar.'
+  });
+
+  block('red_mushroom', {
+    display: 'Champiñón rojo',
+    tex: { all: 'red_mushroom' },
+    render: 'cross',
+    plant: true,
+    needsSupport: true,
+    hardness: 0,
+    sound: 'plant',
+    description: 'Un champiñón rojo. Ingrediente del estofado.'
+  });
+
+  block('brown_mushroom', {
+    display: 'Champiñón marrón',
+    tex: { all: 'brown_mushroom' },
+    render: 'cross',
+    plant: true,
+    needsSupport: true,
+    hardness: 0,
+    sound: 'plant',
+    description: 'Un champiñón marrón. Ingrediente del estofado.'
+  });
+
+  block('lantern', {
+    display: 'Farol',
+    tex: { all: 'lantern' },
+    render: 'lantern',
+    hardness: 0.6,
+    light: 15,
+    solid: false,
+    collision: false,
+    transparent: true,
+    sound: 'glass',
+    description: 'Farol de hierro. Ilumina como una antorcha.'
+  });
+
+  block('soul_torch', {
+    display: 'Antorcha de almas',
+    tex: { all: 'soul_torch' },
+    render: 'torch',
+    plant: true,
+    needsSupport: true,
+    hardness: 0,
+    light: 10,
+    sound: 'wood',
+    description: 'Antorcha azul hecha con arena de almas. Ilumina menos.'
+  });
+
+  block('copper_torch', {
+    display: 'Antorcha de cobre',
+    tex: { all: 'copper_torch' },
+    render: 'torch',
+    plant: true,
+    needsSupport: true,
+    hardness: 0,
+    light: 14,
+    sound: 'wood',
+    description: 'Antorcha verde de cobre. Funciona como una antorcha normal.'
+  });
+
+  block('copper_lantern', {
+    display: 'Farol de cobre',
+    tex: { all: 'copper_lantern' },
+    render: 'lantern',
+    hardness: 0.6,
+    light: 15,
+    solid: false,
+    collision: false,
+    transparent: true,
+    sound: 'glass',
+    description: 'Farol de cobre. Ilumina como un farol de hierro.'
+  });
+
+  /* -------------------------------------------------------------------------
    * Objetos (no colocables)
    * -----------------------------------------------------------------------*/
   function item(name, options = {}) {
@@ -773,6 +947,182 @@
   item('brick', {
     display: 'Ladrillo',
     description: 'Arcilla cocida. Cuatro ladrillos forman un bloque.'
+  });
+
+  item('nether_brick', {
+    display: 'Ladrillo del Nether',
+    description: 'Ladrillo oscuro cocido a partir de netherrack. Cuatro forman un bloque.'
+  });
+
+  item('quartz', {
+    display: 'Cuarzo',
+    description: 'Un cristal blanco que se extrae de la mena de cuarzo del Nether.'
+  });
+
+  item('flint', {
+    display: 'Pedernal',
+    description: 'Una piedra dura y afilada. A veces cae de la grava.'
+  });
+
+  item('flint_and_steel', {
+    display: 'Mechero',
+    stack: 1,
+    material: false,
+    tool: {
+      type: 'igniter',
+      tier: 0,
+      speed: 0.5,
+      durability: 64,
+      damage: 1
+    },
+    tierName: 'acero',
+    description: 'Enciende el marco de obsidiana de un portal al Nether.'
+  });
+
+  /* Materiales reales */
+  item('raw_copper', {
+    display: 'Cobre bruto',
+    description: 'Se obtiene de la mena de cobre. Se funde en un horno.'
+  });
+  item('copper_ingot', {
+    display: 'Lingote de cobre',
+    description: 'Cobre refinado. Sirve para herramientas y objetos.'
+  });
+  item('copper_nugget', {
+    display: 'Pepita de cobre',
+    description: 'Nueve pepitas forman un lingote de cobre.'
+  });
+  item('iron_nugget', {
+    display: 'Pepita de hierro',
+    description: 'Nueve pepitas forman un lingote de hierro.'
+  });
+  item('gold_nugget', {
+    display: 'Pepita de oro',
+    description: 'Nueve pepitas forman un lingote de oro.'
+  });
+  item('sugar', {
+    display: 'Azúcar',
+    description: 'Se obtiene de la caña de azúcar. Endulza recetas.'
+  });
+
+  /* Herramientas de cobre (1.21.9): mismas capacidades que la piedra,
+   * con más durabilidad y velocidad. */
+  const copperToolDefs = [
+    { key: 'copper_pickaxe', display: 'Pico de cobre', type: 'pickaxe', damage: 2 },
+    { key: 'copper_axe', display: 'Hacha de cobre', type: 'axe', damage: 3 },
+    { key: 'copper_shovel', display: 'Pala de cobre', type: 'shovel', damage: 2 },
+    { key: 'copper_sword', display: 'Espada de cobre', type: 'sword', damage: 4 }
+  ];
+  for (const tool of copperToolDefs) {
+    item(tool.key, {
+      display: tool.display,
+      stack: 1,
+      material: false,
+      tierName: 'cobre',
+      tool: {
+        type: tool.type,
+        tier: 2,
+        speed: 5.0,
+        durability: 190,
+        damage: tool.damage
+      },
+      description: 'Herramienta de cobre. Como la piedra, pero más rápida y duradera.'
+    });
+  }
+
+  item('shears', {
+    display: 'Tijeras',
+    stack: 1,
+    material: false,
+    tool: { type: 'shears', tier: 1, speed: 1, durability: 238, damage: 1 },
+    tierName: 'hierro',
+    description: 'Esquilan ovejas sin matarlas y cortan hojas.'
+  });
+  item('bucket', {
+    display: 'Cubo',
+    stack: 1,
+    material: false,
+    description: 'Recoge agua, lava o leche.'
+  });
+  item('water_bucket', {
+    display: 'Cubo de agua',
+    stack: 1,
+    material: false,
+    description: 'Coloca una fuente de agua.'
+  });
+  item('lava_bucket', {
+    display: 'Cubo de lava',
+    stack: 1,
+    material: false,
+    description: 'Coloca una fuente de lava.'
+  });
+  item('milk_bucket', {
+    display: 'Cubo de leche',
+    stack: 1,
+    material: false,
+    description: 'Leche de vaca. Se puede beber.'
+  });
+  item('compass', {
+    display: 'Brújula',
+    stack: 1,
+    material: false,
+    description: 'Señala la dirección del punto de aparición.'
+  });
+  item('clock', {
+    display: 'Reloj',
+    stack: 1,
+    material: false,
+    description: 'Muestra la hora del mundo.'
+  });
+
+  /* Comida y recetas reales */
+  item('potato', {
+    display: 'Patata',
+    food: { heal: 1, nutrition: 1 },
+    description: 'Se cuece en el horno. Cae raramente de los zombis.'
+  });
+  item('baked_potato', {
+    display: 'Patata asada',
+    food: { heal: 3, nutrition: 3 },
+    description: 'Patata cocinada. Cura 1.5 corazones.'
+  });
+  item('carrot', {
+    display: 'Zanahoria',
+    food: { heal: 2, nutrition: 2 },
+    description: 'Cura 1 corazón. Cae raramente de los zombis.'
+  });
+  item('golden_carrot', {
+    display: 'Zanahoria dorada',
+    food: { heal: 8, nutrition: 8 },
+    description: 'Ocho pepitas de oro y una zanahoria. Cura 4 corazones.'
+  });
+  item('pumpkin_pie', {
+    display: 'Tarta de calabaza',
+    food: { heal: 8, nutrition: 8 },
+    description: 'Calabaza, azúcar y huevo. Cura 4 corazones.'
+  });
+  item('bowl', {
+    display: 'Cuenco',
+    description: 'Tres tablones. Contiene estofados.'
+  });
+  item('mushroom_stew', {
+    display: 'Estofado de champiñones',
+    food: { heal: 6, nutrition: 6 },
+    description: 'Dos champiñones y un cuenco. Cura 3 corazones.'
+  });
+  item('rabbit_stew', {
+    display: 'Estofado de conejo',
+    food: { heal: 10, nutrition: 10 },
+    description: 'Conejo asado, patata, zanahoria y champiñón. Cura 5 corazones.'
+  });
+  item('golden_apple', {
+    display: 'Manzana dorada',
+    food: { heal: 10, nutrition: 10 },
+    description: 'Ocho lingotes de oro y una manzana. Cura 5 corazones.'
+  });
+  item('egg', {
+    display: 'Huevo',
+    description: 'Puesto por las gallinas. Ingrediente de la tarta.'
   });
 
   item('apple', {
@@ -1118,6 +1468,14 @@
     }
     if (blockDef.name === 'stone') {
       return [{ id: 'cobblestone', count: 1 }];
+    }
+    if (blockDef.name === 'gravel') {
+      return rng() < 0.1
+        ? [{ id: 'flint', count: 1 }]
+        : [{ id: 'gravel', count: 1 }];
+    }
+    if (blockDef.name === 'copper_ore') {
+      return [{ id: 'raw_copper', count: 2 + Math.floor(rng() * 4) }];
     }
     if (blockDef.name === 'furnace_lit') {
       return [{ id: 'furnace', count: 1 }];

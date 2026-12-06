@@ -96,16 +96,23 @@
   class World {
     constructor(options = {}) {
       this.seed = options.seed >>> 0 || 12345;
-      this.type = options.type || 'normal';
-      this.name = options.name || 'Mundo';
-      this.noise = new VC.SimplexNoise(this.seed);
-      this.noiseB = new VC.SimplexNoise((this.seed ^ 0x9e3779b9) >>> 0);
-      this.noiseC = new VC.SimplexNoise((this.seed ^ 0x85ebca6b) >>> 0);
-      this.rng = new VC.Random(this.seed ^ 0x51ed270b);
+      this.dimension = options.dimension === 'nether' ? 'nether' : 'overworld';
+      this.type = this.dimension === 'nether' ? 'nether' : (options.type || 'normal');
+      this.name = options.name || (this.dimension === 'nether' ? 'Nether' : 'Mundo');
+      /* El Nether usa una semilla derivada para que su relieve no sea el
+       * mismo que el del overworld, pero se guarda la semilla original. */
+      this.generationSeed = this.dimension === 'nether'
+        ? (this.seed ^ 0x4e455448) >>> 0
+        : this.seed;
+      this.noise = new VC.SimplexNoise(this.generationSeed);
+      this.noiseB = new VC.SimplexNoise((this.generationSeed ^ 0x9e3779b9) >>> 0);
+      this.noiseC = new VC.SimplexNoise((this.generationSeed ^ 0x85ebca6b) >>> 0);
+      this.rng = new VC.Random(this.generationSeed ^ 0x51ed270b);
 
       this.chunks = new Map();
       this.changes = new Map();
       this.furnaces = new Map();
+      this.portals = [];
       this.lightQueue = new Set();
       this.timeSeconds = 0;
       this.furnaceAccumulator = 0;
@@ -189,11 +196,11 @@
 
     getSkyLight(x, y, z) {
       if (y < 0) return 0;
-      if (y >= SY) return 15;
+      if (y >= SY) return this.dimension === 'nether' ? 5 : 15;
       const cx = Math.floor(x / SX);
       const cz = Math.floor(z / SZ);
       const chunk = this.chunks.get(this.key(cx, cz));
-      if (!chunk) return y >= VC.SEA_LEVEL + 4 ? 15 : 0;
+      if (!chunk) return this.dimension === 'nether' ? 5 : (y >= VC.SEA_LEVEL + 4 ? 15 : 0);
       return chunk.skyLight[(x - cx * SX) + (z - cz * SZ) * SX + y * SX * SZ];
     }
 
@@ -214,6 +221,7 @@
      * Altura y biomas
      * -------------------------------------------------------------------*/
     heightAt(x, z) {
+      if (this.dimension === 'nether') return 40;
       if (this.type === 'flat') return 44;
       const n = this.noise;
       const continent = n.fbm2(x * 0.0022, z * 0.0022, 4);
@@ -229,6 +237,7 @@
     }
 
     biomeAt(x, z, height = this.heightAt(x, z)) {
+      if (this.dimension === 'nether') return 'nether';
       if (height < VC.SEA_LEVEL - 1) return 'ocean';
       if (height <= VC.SEA_LEVEL + 1) return 'beach';
       const n = this.noiseB;
@@ -248,12 +257,17 @@
       return VC.BIOME_NAMES[name] || name;
     }
 
+    isNether() {
+      return this.dimension === 'nether';
+    }
+
     /* ---------------------------------------------------------------------
      * Generación
      * -------------------------------------------------------------------*/
     generateChunk(cx, cz) {
       const existing = this.getChunk(cx, cz);
       if (existing) return existing;
+      if (this.dimension === 'nether') return this.generateNetherChunk(cx, cz);
       const chunk = new Chunk(cx, cz);
       const baseX = cx * SX;
       const baseZ = cz * SZ;
@@ -368,6 +382,7 @@
         const ores = [
           { id: B('coal_ore'), maxY: 66, chance: 0.0042, salt: 0xc01 },
           { id: B('iron_ore'), maxY: 48, chance: 0.0028, salt: 0x1e0 },
+          { id: B('copper_ore'), maxY: 72, chance: 0.0038, salt: 0xc0b },
           { id: B('gold_ore'), maxY: 28, chance: 0.0010, salt: 0x901 },
           { id: B('redstone_ore'), maxY: 22, chance: 0.0013, salt: 0x2ed },
           { id: B('diamond_ore'), maxY: 15, chance: 0.00045, salt: 0xd1a }
@@ -438,6 +453,38 @@
         }
       }
 
+      /* 6b. Caña de azúcar junto al agua y champiñones en zonas húmedas. */
+      if (this.type !== 'flat') {
+        for (let z = 0; z < SZ; z++) {
+          for (let x = 0; x < SX; x++) {
+            const wx = baseX + x;
+            const wz = baseZ + z;
+            const h = heights[x + z * SX];
+            const biome = biomes[x + z * SX];
+            if (h < VC.SEA_LEVEL - 1) continue;
+            const surface = getLocal(x, h, z);
+            if (surface !== B('grass_block') && surface !== B('sand')) continue;
+            let nearWater = false;
+            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              if (getLocal(x + dx, h, z + dz) === this.waterId) nearWater = true;
+            }
+            if (nearWater && U.hash2i(wx, wz, this.seed ^ 0xca6) < 0.06) {
+              const height = 1 + Math.floor(U.hash2i(wx, wz, this.seed ^ 0xca7) * 3);
+              for (let i = 1; i <= height; i++) {
+                if (getLocal(x, h + i, z) !== 0) break;
+                setLocal(x, h + i, z, B('sugar_cane'));
+              }
+            }
+            if ((biome === 'forest' || biome === 'taiga' || biome === 'birch_forest') &&
+                U.hash2i(wx, wz, this.seed ^ 0xca8) < 0.0025) {
+              const mushroom = U.hash2i(wx, wz, this.seed ^ 0xca9) < 0.5
+                ? B('red_mushroom') : B('brown_mushroom');
+              if (getLocal(x, h + 1, z) === 0) setLocal(x, h + 1, z, mushroom);
+            }
+          }
+        }
+      }
+
       /* 7. Árboles. Se recorre un margen para que las copas crucen chunks. */
       if (this.type !== 'flat') {
         for (let oz = -3; oz < SZ + 3; oz++) {
@@ -499,6 +546,110 @@
         }
       }
 
+      chunk.generated = true;
+      this.chunks.set(this.key(cx, cz), chunk);
+      chunk.rebuildHeightMap();
+      this.computeLight(chunk);
+      return chunk;
+    }
+
+    generateNetherChunk(cx, cz) {
+      const chunk = new Chunk(cx, cz);
+      const baseX = cx * SX;
+      const baseZ = cz * SZ;
+      const air = 0;
+      const netherrack = B('netherrack');
+      const soulSand = B('soul_sand');
+      const quartzOre = B('quartz_ore');
+      const magma = B('magma_block');
+      const glowstone = B('glowstone');
+      const lava = this.lavaId;
+
+      const setLocal = (x, y, z, id, meta = 0) => {
+        if (x < 0 || x >= SX || y < 0 || y >= SY || z < 0 || z >= SZ) return;
+        const i = x + z * SX + y * SX * SZ;
+        chunk.blocks[i] = id;
+        chunk.meta[i] = meta;
+      };
+      const getLocal = (x, y, z) => {
+        if (x < 0 || x >= SX || y < 0 || y >= SY || z < 0 || z >= SZ) return 1;
+        return chunk.blocks[x + z * SX + y * SX * SZ];
+      };
+
+      /* 1. Masa de netherrack con techo irregular. */
+      for (let z = 0; z < SZ; z++) {
+        for (let x = 0; x < SX; x++) {
+          const wx = baseX + x;
+          const wz = baseZ + z;
+          const n1 = this.noise.noise2D(wx * 0.011 + 30, wz * 0.011 - 60);
+          const n2 = this.noiseB.noise2D(wx * 0.03 - 120, wz * 0.03 + 80);
+          const ceiling = U.clamp(Math.floor(60 + n1 * 9 + n2 * 4), 48, 76);
+          setLocal(x, 0, z, this.bedrockId);
+          if (U.hash2i(wx, wz, this.seed ^ 0x6e01) < 0.7) setLocal(x, 1, z, this.bedrockId);
+          if (U.hash2i(wx, wz, this.seed ^ 0x6e02) < 0.35) setLocal(x, 2, z, this.bedrockId);
+          for (let y = 3; y <= ceiling; y++) setLocal(x, y, z, netherrack);
+
+          /* 2. Cuevas, túneles y grandes cavernas. */
+          for (let y = 4; y <= ceiling - 2; y++) {
+            const c1 = this.noiseB.noise3D(wx * 0.045, y * 0.06, wz * 0.045);
+            const c2 = this.noiseC.noise3D(wx * 0.052 + 70, y * 0.07 - 30, wz * 0.052 + 110);
+            const tunnel = c1 * c1 + c2 * c2 < 0.018;
+            const cavern = y > 29 && y < 47 &&
+              this.noise.noise3D(wx * 0.024 + 200, y * 0.04, wz * 0.024 - 90) > 0.03;
+            if (tunnel || cavern) setLocal(x, y, z, air);
+          }
+        }
+      }
+
+      /* 3. Mar de lava por debajo del nivel 31. */
+      for (let z = 0; z < SZ; z++) {
+        for (let x = 0; x < SX; x++) {
+          for (let y = 4; y <= 31; y++) {
+            if (getLocal(x, y, z) === air) setLocal(x, y, z, lava);
+          }
+        }
+      }
+
+      /* 4. Decoración: alma, magma, cuarzo y piedra luminosa. */
+      for (let z = 0; z < SZ; z++) {
+        for (let x = 0; x < SX; x++) {
+          const wx = baseX + x;
+          const wz = baseZ + z;
+          for (let y = 4; y < SY - 2; y++) {
+            const id = getLocal(x, y, z);
+            if (id === netherrack) {
+              if (getLocal(x, y + 1, z) === air) {
+                const roll = U.hash2i(wx, wz, this.seed ^ 0x6e11);
+                if (roll < 0.055 && y < 52) {
+                  setLocal(x, y, z, soulSand);
+                } else if (roll < 0.085 && y < 35) {
+                  setLocal(x, y, z, magma);
+                }
+              }
+              if (U.hash3i(wx, y, wz, this.seed ^ 0x6e12) < 0.0045) {
+                setLocal(x, y, z, quartzOre);
+              }
+            } else if (id === air && y > 42 && getLocal(x, y + 1, z) === netherrack) {
+              if (U.hash3i(wx, y, wz, this.seed ^ 0x6e13) < 0.009) {
+                setLocal(x, y, z, glowstone);
+                if (U.hash2i(wx, wz, this.seed ^ 0x6e14) < 0.4) {
+                  setLocal(x + 1, y, z, glowstone);
+                  setLocal(x, y, z + 1, glowstone);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      /* 5. Cambios guardados y cierre. */
+      const chunkChanges = this.changes.get(this.key(cx, cz));
+      if (chunkChanges) {
+        for (const [idx, change] of chunkChanges) {
+          chunk.blocks[idx] = change[0];
+          chunk.meta[idx] = change[1];
+        }
+      }
       chunk.generated = true;
       this.chunks.set(this.key(cx, cz), chunk);
       chunk.rebuildHeightMap();
@@ -599,6 +750,13 @@
         return !!(def && !def.opaque);
       };
 
+      if (this.dimension === 'nether') {
+        /* El Nether no tiene cielo: una luz ambiental tenue llena el aire y
+         * las fuentes de luz de bloque (lava, glowstone, magma) hacen el resto. */
+        for (let i = 0; i < VOL; i++) {
+          if (passable(blocks[i])) sky[i] = 5;
+        }
+      } else {
       /* Cielo: inicia en la capa superior y propaga hacia abajo sin perder luz. */
       const skyQueue = [];
       for (let z = 0; z < SZ; z++) {
@@ -650,6 +808,7 @@
           }
         }
       }
+      }
 
       /* Luz de bloque: antorchas, lava, glowstone, hornos encendidos. */
       const blockQueue = [];
@@ -662,7 +821,7 @@
           blockQueue.push(i);
         }
       }
-      head = 0;
+      let head = 0;
       while (head < blockQueue.length) {
         const idx = blockQueue[head++];
         const level = blockL[idx];
@@ -909,6 +1068,10 @@
      * Spawn
      * -------------------------------------------------------------------*/
     findSpawn() {
+      if (this.dimension === 'nether') {
+        this.spawn = [0.5, 40.05, 0.5];
+        return this.spawn;
+      }
       if (this.type === 'flat') {
         this.spawn = [0.5, 45.05, 0.5];
         return this.spawn;
@@ -1007,16 +1170,19 @@
     }
 
     getSunHeight() {
+      if (this.dimension === 'nether') return 0.2;
       const tod = this.getTimeOfDay();
       return Math.sin((tod - 0.25) * Math.PI * 2);
     }
 
     getDaylight() {
+      if (this.dimension === 'nether') return 0.72;
       const h = this.getSunHeight();
       return U.clamp(0.12 + U.smoothstep(-0.18, 0.25, h) * 0.88, 0.12, 1);
     }
 
     getSunDirection() {
+      if (this.dimension === 'nether') return [0, -1, 0];
       const angle = (this.getTimeOfDay() - 0.25) * Math.PI * 2;
       return U.vec3.normalize([Math.cos(angle) * 0.82, Math.sin(angle), 0.36]);
     }
@@ -1051,6 +1217,53 @@
     }
 
     /* ---------------------------------------------------------------------
+     * Portales
+     * -------------------------------------------------------------------*/
+    registerPortal(portal) {
+      if (!portal) return;
+      const exists = this.portals.find((p) =>
+        p.axis === portal.axis &&
+        Math.abs(p.x - portal.x) < 2.5 &&
+        Math.abs(p.z - portal.z) < 2.5 &&
+        Math.abs(p.y - portal.y) < 2.5
+      );
+      if (exists) {
+        exists.x = portal.x;
+        exists.y = portal.y;
+        exists.z = portal.z;
+        exists.w = portal.w;
+        exists.h = portal.h;
+        return exists;
+      }
+      const entry = {
+        x: portal.x,
+        y: portal.y,
+        z: portal.z,
+        axis: portal.axis,
+        w: portal.w || 2,
+        h: portal.h || 3
+      };
+      this.portals.push(entry);
+      if (this.portals.length > 64) this.portals.shift();
+      return entry;
+    }
+
+    findPortalNear(x, z, radius = 24) {
+      let best = null;
+      let bestDist = radius * radius;
+      for (const portal of this.portals) {
+        const dx = portal.x - x;
+        const dz = portal.z - z;
+        const dist = dx * dx + dz * dz;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = portal;
+        }
+      }
+      return best;
+    }
+
+    /* ---------------------------------------------------------------------
      * Guardado
      * -------------------------------------------------------------------*/
     serialize() {
@@ -1070,18 +1283,21 @@
       }
       return {
         seed: this.seed,
+        dimension: this.dimension,
         type: this.type,
         name: this.name,
         timeSeconds: this.timeSeconds,
         spawn: this.spawn,
         changes,
         furnaces,
+        portals: this.portals.slice(),
         totalBlocksChanged: this.totalBlocksChanged
       };
     }
 
     loadFromSave(data) {
       if (!data) return;
+      if (data.dimension === 'nether') this.dimension = 'nether';
       if (data.timeSeconds !== undefined) this.timeSeconds = data.timeSeconds;
       if (Array.isArray(data.spawn)) this.spawn = data.spawn;
       this.totalBlocksChanged = data.totalBlocksChanged || 0;
@@ -1110,6 +1326,7 @@
           if (furnace) this.furnaces.set(this.furnaceKey(furnace.x, furnace.y, furnace.z), furnace);
         }
       }
+      this.portals = Array.isArray(data.portals) ? data.portals.slice() : [];
     }
 
     /* ---------------------------------------------------------------------

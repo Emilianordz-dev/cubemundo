@@ -45,6 +45,8 @@
       this.walkAmount = 0;
       this.currentFov = this.game.settings.fov;
       this.inventory = new VC.Inventory();
+      this.offhand = null;
+      this.perspective = 0;
       this.selectedSlot = 0;
       this.target = null;
       this.targetMob = null;
@@ -75,9 +77,27 @@
       return this.inventory.getSelected();
     }
 
+    getOffhandStack() {
+      return this.offhand || null;
+    }
+
     getHeldDef() {
       const stack = this.getHeldStack();
       return stack ? VC.getItemDef(stack.id) : null;
+    }
+
+    swapOffhand() {
+      const main = this.getHeldStack();
+      const off = this.offhand;
+      this.offhand = main || null;
+      this.inventory.setSlot(this.selectedSlot, off || null);
+      this.inventory.touch();
+      if (this.game.sound) this.game.sound.playUIClick();
+      if (this.game.ui) {
+        this.game.ui.updateHotbar();
+        this.game.ui.updateOffhand();
+        this.game.ui.updateHeldItem(true);
+      }
     }
 
     getForward() {
@@ -93,19 +113,65 @@
       return [this.pos[0], eye, this.pos[2]];
     }
 
+    cyclePerspective() {
+      this.perspective = (this.perspective + 1) % 3;
+      const names = ['Primera persona', 'Tercera persona (detrás)', 'Tercera persona (delante)'];
+      if (this.game.ui) this.game.ui.toast(names[this.perspective], 'info');
+      return names[this.perspective];
+    }
+
+    setPerspective(index) {
+      this.perspective = U.clamp(Number(index) || 0, 0, 2);
+      if (this.game.ui) {
+        const names = ['Primera persona', 'Tercera persona (detrás)', 'Tercera persona (delante)'];
+        this.game.ui.toast(names[this.perspective], 'info');
+      }
+    }
+
     getCamera() {
       const eye = this.getEyePosition();
-      const eyeBlock = this.world.getBlock(Math.floor(eye[0]), Math.floor(eye[1]), Math.floor(eye[2]));
+      let cameraEye = eye;
+      let cameraYaw = this.yaw;
+      let cameraPitch = this.pitch;
+      if (this.perspective !== 0) {
+        const forward = U.forwardVector(this.yaw, this.pitch);
+        let distance = 3.5;
+        /* Evita que la cámara atraviese paredes. */
+        const dir = this.perspective === 1
+          ? [-forward[0], -forward[1], -forward[2]]
+          : forward;
+        const hit = this.world.raycast(eye, dir, distance + 0.35);
+        if (hit) distance = Math.max(0.45, hit.distance - 0.35);
+        if (this.perspective === 1) {
+          cameraEye = [
+            eye[0] - forward[0] * distance,
+            eye[1] - forward[1] * distance,
+            eye[2] - forward[2] * distance
+          ];
+        } else {
+          cameraEye = [
+            eye[0] + forward[0] * distance,
+            eye[1] + forward[1] * distance,
+            eye[2] + forward[2] * distance
+          ];
+          cameraYaw = this.yaw + Math.PI;
+          cameraPitch = -this.pitch;
+        }
+      }
+      const eyeBlock = this.world.getBlock(
+        Math.floor(cameraEye[0]), Math.floor(cameraEye[1]), Math.floor(cameraEye[2])
+      );
       const eyeDef = VC.BLOCKS[eyeBlock];
       const headWater = !!(eyeDef && eyeDef.fluid && eyeDef.name === 'water');
       const headLava = !!(eyeDef && eyeDef.fluid && eyeDef.name === 'lava');
       return {
-        eye,
-        yaw: this.yaw,
-        pitch: this.pitch,
+        eye: cameraEye,
+        yaw: cameraYaw,
+        pitch: cameraPitch,
         fov: this.currentFov,
         inWater: headWater,
-        inLava: headLava
+        inLava: headLava,
+        perspective: this.perspective
       };
     }
 
@@ -575,9 +641,102 @@
         return;
       }
 
+      /* Tijeras: esquilar ovejas sin matarlas. */
+      if (held && held.id === 'shears' && this.targetMob &&
+          this.targetMob.type === 'sheep' &&
+          (!this.targetMob.lastShear || performance.now() - this.targetMob.lastShear > 5000)) {
+        this.targetMob.lastShear = performance.now();
+        const count = 1 + Math.floor(Math.random() * 3);
+        this.game.entities.spawnItem('white_wool', count,
+          this.targetMob.pos[0], this.targetMob.pos[1] + 0.6, this.targetMob.pos[2],
+          (Math.random() - 0.5) * 1.5, 1.8, (Math.random() - 0.5) * 1.5);
+        this.game.sound.playMobHurt('sheep');
+        this.game.particles.sparkle(
+          this.targetMob.pos[0], this.targetMob.pos[1] + 0.6, this.targetMob.pos[2],
+          [240, 240, 230]
+        );
+        this.damageToolIfSurvival();
+        this.game.ui.toast('Oveja esquilada', 'success');
+        return;
+      }
+
+      /* Cubos: leche, agua y lava. */
+      if (held && held.id === 'bucket') {
+        if (this.targetMob && this.targetMob.type === 'cow') {
+          this.inventory.setSlot(this.selectedSlot, VC.makeStack('milk_bucket', 1));
+          this.game.sound.playPickup();
+          this.game.ui.toast('Has ordeñado una vaca', 'success');
+          this.game.ui.updateHotbar();
+          return;
+        }
+        const fx = Math.floor(this.pos[0]);
+        const fy = Math.floor(this.pos[1] + 0.1);
+        const fz = Math.floor(this.pos[2]);
+        const fluid = this.world.getBlock(fx, fy, fz);
+        if (fluid === VC.getBlockId('water') || fluid === VC.getBlockId('lava')) {
+          const id = fluid === VC.getBlockId('water') ? 'water_bucket' : 'lava_bucket';
+          this.inventory.setSlot(this.selectedSlot, VC.makeStack(id, 1));
+          this.game.sound.playPickup();
+          this.game.ui.toast('Cubo lleno', 'success');
+          this.game.ui.updateHotbar();
+          return;
+        }
+      }
+      if (held && (held.id === 'water_bucket' || held.id === 'lava_bucket')) {
+        const target = this.target;
+        if (target) {
+          const px = target.x + target.normal[0];
+          const py = target.y + target.normal[1];
+          const pz = target.z + target.normal[2];
+          const current = this.world.getBlock(px, py, pz);
+          const curDef = VC.BLOCKS[current];
+          if (current === 0 || (curDef && curDef.replaceable)) {
+            const fluid = held.id === 'water_bucket'
+              ? VC.getBlockId('water') : VC.getBlockId('lava');
+            this.world.setBlock(px, py, pz, fluid, 0);
+            this.inventory.setSlot(this.selectedSlot, VC.makeStack('bucket', 1));
+            this.game.sound.playPlace(fluid === VC.getBlockId('water') ? 'water' : 'lava');
+            this.game.ui.updateHotbar();
+            return;
+          }
+        }
+      }
+      if (held && held.id === 'milk_bucket') {
+        this.inventory.setSlot(this.selectedSlot, VC.makeStack('bucket', 1));
+        this.game.sound.playEat();
+        this.game.ui.updateHotbar();
+        this.game.ui.toast('Has bebido leche', 'info');
+        return;
+      }
+
+      /* Brújula y reloj. */
+      if (held && held.id === 'compass') {
+        const dx = this.spawn[0] - this.pos[0];
+        const dz = this.spawn[2] - this.pos[2];
+        const dist = Math.round(Math.hypot(dx, dz));
+        const dir = Math.abs(dx) > Math.abs(dz)
+          ? (dx > 0 ? 'este' : 'oeste')
+          : (dz > 0 ? 'sur' : 'norte');
+        this.game.ui.toast('Aparición: ' + dist + ' bloques al ' + dir, 'info');
+        return;
+      }
+      if (held && held.id === 'clock') {
+        this.game.ui.toast('Hora del mundo: ' + U.formatClock(this.world.getTimeOfDay()), 'info');
+        return;
+      }
+
       const target = this.target;
       if (!target) return;
       const targetDef = VC.BLOCKS[target.id];
+
+      /* Encender un portal del Nether con el mechero. */
+      if (targetDef && targetDef.name === 'obsidian' && held &&
+          held.id === 'flint_and_steel' && this.game.portalSystem) {
+        if (this.game.portalSystem.tryIgnite(target)) {
+          this.swingTime = 1;
+          return;
+        }
+      }
 
       /* Carvar calabaza con hacha */
       if (targetDef && targetDef.name === 'pumpkin' && heldDef && heldDef.tool && heldDef.tool.type === 'axe') {
@@ -975,7 +1134,13 @@
         gameMode: this.gameMode,
         flying: this.flying,
         selected: this.selectedSlot,
+        perspective: this.perspective,
         inventory: this.inventory.serialize(),
+        offhand: this.offhand ? {
+          id: this.offhand.id,
+          count: this.offhand.count,
+          damage: this.offhand.damage || 0
+        } : null,
         stats: { ...this.stats },
         distance: this.stats.distance
       };
@@ -992,8 +1157,16 @@
       this.gameMode = data.gameMode === 'creative' ? 'creative' : 'survival';
       this.flying = !!data.flying && this.gameMode === 'creative';
       this.selectedSlot = U.clamp(Number(data.selected) || 0, 0, VC.HOTBAR_SIZE - 1);
+      this.perspective = U.clamp(Number(data.perspective) || 0, 0, 2);
       this.inventory.load(data.inventory);
       this.inventory.setSelected(this.selectedSlot);
+      if (data.offhand && data.offhand.id) {
+        const stack = VC.makeStack(data.offhand.id, Number(data.offhand.count) || 1,
+          Number(data.offhand.damage) || 0);
+        this.offhand = stack;
+      } else {
+        this.offhand = null;
+      }
       if (data.stats) this.stats = { ...this.stats, ...data.stats };
       this.dead = false;
       this.vel = [0, 0, 0];

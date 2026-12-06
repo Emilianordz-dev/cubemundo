@@ -150,6 +150,189 @@
     { note: 'Cuatro hilos de araña forman un bloque de lana.' }
   );
 
+  registerShaped(
+    'nether_bricks',
+    ['BB', 'BB'],
+    { B: ing('nether_brick') },
+    { id: 'nether_bricks', count: 1 },
+    'Construcción',
+    { note: 'Cuatro ladrillos del Nether forman un bloque.' }
+  );
+
+  registerShapeless(
+    'flint_and_steel',
+    [ing('iron_ingot'), ing('flint')],
+    { id: 'flint_and_steel', count: 1 },
+    'Herramientas',
+    { note: 'Sirve para encender portales de obsidiana.' }
+  );
+
+  /* Metales y objetos reales */
+  registerShapeless(
+    'copper_nuggets',
+    [ing('copper_ingot')],
+    { id: 'copper_nugget', count: 9 },
+    'Materiales',
+    { note: 'Un lingote de cobre se divide en nueve pepitas.' }
+  );
+  registerShapeless(
+    'copper_ingot_from_nuggets',
+    [ing('copper_nugget'), ing('copper_nugget'), ing('copper_nugget'),
+     ing('copper_nugget'), ing('copper_nugget'), ing('copper_nugget'),
+     ing('copper_nugget'), ing('copper_nugget'), ing('copper_nugget')],
+    { id: 'copper_ingot', count: 1 },
+    'Materiales'
+  );
+  registerShapeless(
+    'iron_nuggets',
+    [ing('iron_ingot')],
+    { id: 'iron_nugget', count: 9 },
+    'Materiales'
+  );
+  registerShapeless(
+    'gold_nuggets',
+    [ing('gold_ingot')],
+    { id: 'gold_nugget', count: 9 },
+    'Materiales'
+  );
+  registerShapeless(
+    'sugar',
+    [ing('sugar_cane')],
+    { id: 'sugar', count: 1 },
+    'Materiales',
+    { note: 'Una caña de azúcar se convierte en azúcar.' }
+  );
+
+  registerShaped(
+    'copper_pickaxe',
+    ['CCC', ' S ', ' S '],
+    { C: ing('copper_ingot'), S: ing('stick') },
+    { id: 'copper_pickaxe', count: 1 },
+    'Herramientas'
+  );
+  registerShaped(
+    'copper_axe',
+    ['CC', 'CS', ' S'],
+    { C: ing('copper_ingot'), S: ing('stick') },
+    { id: 'copper_axe', count: 1 },
+    'Herramientas'
+  );
+  registerShaped(
+    'copper_shovel',
+    ['C', 'S', 'S'],
+    { C: ing('copper_ingot'), S: ing('stick') },
+    { id: 'copper_shovel', count: 1 },
+    'Herramientas'
+  );
+  registerShaped(
+    'copper_sword',
+    ['C', 'C', 'S'],
+    { C: ing('copper_ingot'), S: ing('stick') },
+    { id: 'copper_sword', count: 1 },
+    'Herramientas'
+  );
+  registerShaped(
+    'shears',
+    [' I', 'I '],
+    { I: ing('iron_ingot') },
+    { id: 'shears', count: 1 },
+    'Herramientas'
+  );
+  registerShaped(
+    'bucket',
+    ['I I', ' I '],
+    { I: ing('iron_ingot') },
+    { id: 'bucket', count: 1 },
+    'Herramientas'
+  );
+  registerShaped(
+    'compass',
+    [' I ', 'IRI', ' I '],
+    { I: ing('iron_ingot'), R: ing('redstone') },
+    { id: 'compass', count: 1 },
+    'Herramientas'
+  );
+  registerShaped(
+    'clock',
+    [' G ', 'GRG', ' G '],
+    { G: ing('gold_ingot'), R: ing('redstone') },
+    { id: 'clock', count: 1 },
+    'Herramientas'
+  );
+
+  registerShaped(
+    'bowl',
+    ['P P', ' P '],
+    { P: ANY_PLANKS },
+    { id: 'bowl', count: 4 },
+    'Materiales',
+    { note: 'Tres tablones rinden cuatro cuencos.' }
+  );
+  registerShapeless(
+    'mushroom_stew',
+    [ing('red_mushroom'), ing('brown_mushroom'), ing('bowl')],
+    { id: 'mushroom_stew', count: 1 },
+    'Comida'
+  );
+  registerShapeless(
+    'rabbit_stew',
+    [ing('cooked_rabbit'), ing('baked_potato'), ing('carrot'),
+     ing('bowl'), ing('brown_mushroom')],
+    { id: 'rabbit_stew', count: 1 },
+    'Comida'
+  );
+  registerShapeless(
+    'pumpkin_pie',
+    [ing('pumpkin'), ing('sugar'), ing('egg')],
+    { id: 'pumpkin_pie', count: 1 },
+    'Comida'
+  );
+  registerShaped(
+    'golden_apple',
+    ['GGG', 'GAG', 'GGG'],
+    { G: ing('gold_ingot'), A: ing('apple') },
+    { id: 'golden_apple', count: 1 },
+    'Comida'
+  );
+  registerShaped(
+    'golden_carrot',
+    ['GGG', 'GCG', 'GGG'],
+    { G: ing('gold_nugget'), C: ing('carrot') },
+    { id: 'golden_carrot', count: 1 },
+    'Comida'
+  );
+
+  registerShaped(
+    'lantern',
+    ['NNN', 'NTN', 'NNN'],
+    { N: ing('iron_nugget'), T: ing('torch') },
+    { id: 'lantern', count: 1 },
+    'Luz',
+    { note: 'Ocho pepitas de hierro alrededor de una antorcha.' }
+  );
+  registerShapeless(
+    'soul_torch',
+    [ing('coal'), ing('stick'), ing('soul_sand')],
+    { id: 'soul_torch', count: 4 },
+    'Luz',
+    { note: 'Cuatro antorchas de almas por carbón, palo y arena de almas.' }
+  );
+  registerShapeless(
+    'copper_torch',
+    [ing('copper_nugget'), ing('coal'), ing('stick')],
+    { id: 'copper_torch', count: 4 },
+    'Luz',
+    { note: 'Cuatro antorchas de cobre.' }
+  );
+  registerShaped(
+    'copper_lantern',
+    ['NNN', 'NTN', 'NNN'],
+    { N: ing('copper_nugget'), T: ing('copper_torch') },
+    { id: 'copper_lantern', count: 1 },
+    'Luz',
+    { note: 'Ocho pepitas de cobre alrededor de una antorcha de cobre.' }
+  );
+
   registerShapeless(
     'jack_o_lantern',
     [ing('carved_pumpkin'), ing('torch')],
@@ -452,6 +635,9 @@
     ['mutton', { id: 'cooked_mutton', count: 1, time: 10, xp: 1 }],
     ['chicken', { id: 'cooked_chicken', count: 1, time: 10, xp: 1 }],
     ['rabbit', { id: 'cooked_rabbit', count: 1, time: 10, xp: 1 }],
+    ['netherrack', { id: 'nether_brick', count: 1, time: 10, xp: 1 }],
+    ['raw_copper', { id: 'copper_ingot', count: 1, time: 10, xp: 1 }],
+    ['potato', { id: 'baked_potato', count: 1, time: 10, xp: 1 }],
     ['clay', { id: 'brick', count: 4, time: 10, xp: 1 }]
   ]);
 

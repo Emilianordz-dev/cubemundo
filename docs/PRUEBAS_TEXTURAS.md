@@ -24,18 +24,18 @@ Git.
 
 | Paquete | Formato | Licencia | Texturas adaptadas | Entorno |
 | --- | --- | --- | ---: | ---: |
-| Pixel Perfection CE | Java `.zip` | CC BY-SA 4.0 | **132 / 132** | 2 |
-| ReUpdated v1.7 | Java `.zip` | CC0 1.0 | **22 / 132** (pack parcial) | 0 |
-| Pixel Perfection Legacy Bedrock | Bedrock `.mcpack` | CC BY-SA 4.0 (port de chiza) | **126 / 132** | 1 |
-| Pixel Perfection Bedrock | Bedrock `.mcpack` | CC BY-SA 4.0 | **126 / 132** | 1 |
-| Faithful 32x Bedrock | Bedrock `.zip` | Propietaria (uso local) | **107 / 132** | 0 |
+| Pixel Perfection CE | Java `.zip` | CC BY-SA 4.0 | **166 / 178** | 2 |
+| ReUpdated v1.7 | Java `.zip` | CC0 1.0 | **27 / 178** (pack parcial) | 0 |
+| Pixel Perfection Legacy Bedrock | Bedrock `.mcpack` | CC BY-SA 4.0 (port de chiza) | **169 / 178** | 1 |
+| Pixel Perfection Bedrock | Bedrock `.mcpack` | CC BY-SA 4.0 | **169 / 178** | 1 |
+| Faithful 32x Bedrock | Bedrock `.zip` | Propietaria (uso local) | **149 / 178** | 0 |
 
 ### Java: Pixel Perfection CE
 
 - Descargado desde el repositorio oficial `Athemis/PixelPerfectionCE`.
 - Estructura con carpeta raíz y texturas modernas `grass_block_top`, `oak_log`,
   `oak_planks`, etc.
-- Resultado: **132/132** texturas internas, más sol/luna.
+- Resultado: **166/178** texturas internas, más sol/luna.
 - El atlas se aplicó en caliente y la interfaz actualizó los iconos.
 - Es la validación más completa: incluye los objetos nuevos de las criaturas
   (pollo, carne de conejo, pluma, hueso, pólvora e hilo).
@@ -46,7 +46,7 @@ Git.
 - Es un pack parcial que reemplaza bloques concretos (bloques de mineral, piedra,
   arenisca, tablones, etc.). No incluye todos los objetos internos.
 - Importado mediante el `<input type="file">` real de la interfaz.
-- Resultado: **22/132** texturas; las demás conservan la versión generada. Es el
+- Resultado: **27/178** texturas; las demás conservan la versión generada. Es el
   comportamiento esperado para un pack temático incompleto.
 
 ### Bedrock: Pixel Perfection Legacy Bedrock
@@ -54,7 +54,7 @@ Git.
 - Descargado como `.mcpack` desde MCPEDL (port de Pixel Perfection Legacy para
   Bedrock, autor `chiza`; licencia CC BY-SA 4.0 indicada por el proyecto).
 - Estructura: `PPL/textures/blocks` y `PPL/textures/items`, 3.536 imágenes.
-- Resultado: **126/132** texturas, 1 textura de entorno (fase lunar).
+- Resultado: **169/178** texturas, 1 textura de entorno (fase lunar).
 - Se validó que el selector acepta `.mcpack`; la comprobación `.mcpack` se
   añadió después de detectar que la primera validación solo aceptaba `.zip`.
 - Las 6 texturas sin coincidencia conservan la versión procedural.
@@ -63,7 +63,7 @@ Git.
 
 - Es la variante Bedrock del mismo pack, con estructura `textures/blocks` e
   `items` y nombres Bedrock (`grass_top`, `log_oak`, etc.).
-- Resultado: **126/132** texturas, 1 textura de entorno.
+- Resultado: **169/178** texturas, 1 textura de entorno.
 - Confirma que la tabla de alias Bedrock no depende del nombre del ZIP ni de la
   carpeta raíz.
 
@@ -71,7 +71,7 @@ Git.
 
 - Paquete de 32×32, descargado para probar la reducción de resolución del
   importador. No se distribuye.
-- Resultado: **107/132** texturas. Se adaptaron a 16×16 y el resto conservó la
+- Resultado: **149/178** texturas. Se adaptaron a 16×16 y el resto conservó la
   versión procedural.
 - Demuestra que el importador acepta texturas de mayor resolución y las reduce
   sin romper el atlas.
@@ -81,7 +81,7 @@ Git.
 - Tras importar, se recargó la página y el atlas se restauró desde
   `localStorage` (`cubemundo.texturepack.v1`).
 - El botón **Restaurar texturas generadas** elimina el atlas guardado y
-  reconstruye los 132 tiles procedurales, el agua/lava animada y el entorno.
+  reconstruye los 178 tiles procedurales, el agua/lava animada y el entorno.
 - Los iconos, la mano y la hotbar se actualizan sin recargar.
 
 ## Limitaciones conocidas

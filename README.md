@@ -1,6 +1,6 @@
 # Cubemundo
 
-Un juego original de construcción y supervivencia por bloques, creado desde cero con HTML5, Canvas/WebGL, CSS y JavaScript puro. **v0.1.0** · Sin frameworks, sin dependencias y sin recursos externos.
+Un juego original de construcción y supervivencia por bloques, creado desde cero con HTML5, Canvas/WebGL, CSS y JavaScript puro. **v0.2.0** · Sin frameworks, sin dependencias y sin recursos externos.
 
 > **Demo en vivo:** https://emilianordz-dev.github.io/cubemundo/
 
@@ -15,13 +15,16 @@ Un juego original de construcción y supervivencia por bloques, creado desde cer
 - **Mundo procedural infinito:** biomas (llanura, bosque, abedulares, taiga, desierto, playa, océano, montañas y nieve), cuevas, minerales, árboles, lagos y costas.
 - **Renderizado WebGL:** chunks mallados con caras ocultas, iluminación de cielo y de bloque, oclusión ambiental suave, agua transparente, niebla, nubes, sol, luna y estrellas.
 - **Ciclo de día y noche** de 20 minutos, con paleta de cielo, luz ambiental y criaturas que cambian de comportamiento.
+- **Nether funcional:** marco de obsidiana, mechero, viaje ida y vuelta, generación propia con mar de lava, netherrack, alma, cuarzo, magma y glowstone, sala segura de llegada y puerco zombi.
+- **Manos y perspectivas:** mano principal siempre visible, mano secundaria solo con objeto (F), modelo de jugador de 1.875 m y ciclo de cámara F5 (primera, tercera detrás, tercera delante).
 - **Física y colisiones:** caminar, esprintar, agacharse, saltar, nadar, bucear, caer con daño y volar en creativo. Hitbox con subpasos, expulsión antiatascos y salto de emergencia si el jugador queda dentro de un bloque.
 - **Minado y construcción:** selección de bloque, grietas progresivas, herramientas con durabilidad y velocidad, colocación con soporte y orientación, gravedad de arena/grava, antorchas y calabazas talladas.
 - **Crafteo completo:** cuadrícula 2×2 en el inventario y 3×3 en la mesa de trabajo, recetas con forma, sin forma, reflejadas y por etiquetas.
+- **30 objetos funcionales nuevos:** herramientas de cobre, tijeras, cubos de agua/lava/leche, brújula, reloj, patata, zanahoria, azúcar, tarta de calabaza, cuencos, estofados, manzana dorada, faroles y antorchas especiales. Recetas reales de Minecraft 1.21.4/1.21.9.
 - **Libro de recetas:** catálogo buscable, filtro de recetas fabricables, detalle de ingredientes y auto-relleno de la cuadrícula.
 - **Horno:** fundición de minerales, cocción de comida, combustible con duración, progreso visual y bloque encendido.
 - **Inventario:** 36 espacios, barra rápida de 9, pilas, división con clic derecho, movimiento rápido con Shift, cursor flotante, tooltips y barras de durabilidad.
-- **Diez criaturas:** cerdo, vaca, oveja, gallina, conejo, lobo, zombi, esqueleto, creeper y araña. Hitboxes exactas de Java, modelos de cajas medidos, animaciones, IA de paseo/persecución, combate, botín, sonidos y despawn.
+- **Once criaturas:** cerdo, vaca, oveja, gallina, conejo, lobo, zombi, esqueleto, creeper, araña y puerco zombi del Nether. Hitboxes exactas de Java, modelos de cajas medidos, animaciones, IA de paseo/persecución, combate, botín, sonidos y despawn.
 - **Conejo y esqueleto cuidados al detalle:** el conejo usa las proporciones del rediseño de Java 26.1 (cuerpo 8×6×10, orejas 2×5×1, cola 4×4×4) y el esqueleto tiene una rejilla real de 4 pares de costillas con columna, esternón y pelvis, en lugar de un torso macizo.
 - **Supervivencia:** salud, regeneración lenta, caída, ahogo con burbujas, lava, muerte y reaparición.
 - **Objetivos guiados:** una pequeña progresión de primeros pasos (madera, mesa, pico, horno, hierro y diamante).
@@ -48,6 +51,16 @@ Un juego original de construcción y supervivencia por bloques, creado desde cer
 Las medidas, fuentes y decisiones de modelado están en
 **[docs/MOBS.md](docs/MOBS.md)**.
 
+### Nether
+
+| Portal del Nether | Paisaje con lava y glowstone |
+| --- | --- |
+| ![Portal del Nether](docs/captura-portal.jpg) | ![Paisaje del Nether](docs/captura-nether.jpg) |
+
+Cómo se construye, enlaza y genera: **[docs/NETHER.md](docs/NETHER.md)**.
+Los 30 objetos, las manos y las medidas reales del jugador:
+**[docs/OBJETOS.md](docs/OBJETOS.md)**.
+
 ---
 
 ## Controles
@@ -65,6 +78,8 @@ Las medidas, fuentes y decisiones de modelado están en
 | `1`–`9` / rueda | Seleccionar objeto de la barra rápida |
 | `E` | Inventario / crafteo 2×2 |
 | `Q` | Soltar un objeto (`Ctrl+Q` suelta la pila) |
+| `F` | Intercambiar con la mano secundaria |
+| `F5` | Primera persona → tercera detrás → tercera delante |
 | `T` o `/` | Chat y comandos |
 | `F3` | Panel técnico (coordenadas, bioma, luz, FPS) |
 | `F2` | Guardar captura PNG |
@@ -73,7 +88,7 @@ Las medidas, fuentes y decisiones de modelado están en
 
 ### Comandos incluidos
 
-`/help`, `/time day|night|set 0..1`, `/gamemode survival|creative`, `/give <objeto> [cantidad]`, `/tp <x> <y> <z>`, `/summon <pig|cow|sheep|chicken|rabbit|wolf|zombie|skeleton|creeper|spider>`, `/seed`, `/spawn`, `/clear`, `/kill`, `/daylight`.
+`/help`, `/time day|night|set 0..1`, `/gamemode survival|creative`, `/give <objeto> [cantidad]`, `/tp <x> <y> <z>`, `/summon <pig|cow|sheep|chicken|rabbit|wolf|zombie|skeleton|creeper|spider|pigman>`, `/dimension overworld|nether`, `/perspective 1|2|3`, `/seed`, `/spawn`, `/clear`, `/kill`, `/daylight`.
 
 ---
 
@@ -137,9 +152,10 @@ Texturas** puedes importar un paquete propio:
 
 Resultados de validación con paquetes descargados para pruebas (no incluidos en
 el repositorio): consulta **[docs/PRUEBAS_TEXTURAS.md](docs/PRUEBAS_TEXTURAS.md)**.
-Incluye pruebas con un pack Java completo (132/132 texturas), un pack Java
-parcial importado desde el selector de archivos, dos packs Bedrock `.mcpack`
-(126/132) y un pack 32× reducido a 16× (107/132).
+Incluye pruebas con un pack Java (166/178 texturas), un pack Java parcial
+importado desde el selector de archivos (27/178), dos packs Bedrock `.mcpack`
+(169/178) y un pack 32× reducido a 16× (149/178). Los objetos sin coincidencia
+conservan la textura procedural.
 
 ---
 
@@ -192,6 +208,7 @@ cubemundo/
 │  │  ├─ sound.js             # Síntesis de audio y música
 │  │  ├─ menu-bg.js           # Fondo animado del menú
 │  │  ├─ player.js            # Cámara, física, minado, colocación y salud
+│  │  ├─ portals.js           # Marcos, mechero y viaje Overworld ↔ Nether
 │  │  ├─ ui.js                # HUD, menús, inventario, crafteo, recetas y chat
 │  │  └─ main.js              # Arranque, bucle, streaming, entrada y guardado
 │  └─ assets/
@@ -203,15 +220,20 @@ cubemundo/
 │  ├─ ARQUITECTURA.md
 │  ├─ CAMBIOS_v0.1.0.md
 │  ├─ MOBS.md
+│  ├─ NETHER.md
+│  ├─ OBJETOS.md
 │  ├─ PRUEBAS_TEXTURAS.md
 │  ├─ PRUEBAS_COLISIONES.md
 │  ├─ PRUEBAS_ENTIDADES.md
+│  ├─ PRUEBAS_NETHER.md
 │  ├─ captura-juego.jpg
 │  ├─ captura-menu.jpg
 │  ├─ captura-texturas.jpg
 │  ├─ captura-mobs.jpg
 │  ├─ captura-conejo.jpg
-│  └─ captura-esqueleto.jpg
+│  ├─ captura-esqueleto.jpg
+│  ├─ captura-nether.jpg
+│  └─ captura-portal.jpg
 ```
 
 `test-packs/` es una carpeta local ignorada por Git; no forma parte del

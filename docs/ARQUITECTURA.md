@@ -192,6 +192,45 @@ Botín e integración:
 - Cada especie tiene sonidos sintetizados de ambiente, daño y muerte; el
   creeper añade siseo y explosión.
 
+## Dimensiones y portales
+
+- `World` tiene `dimension: 'overworld' | 'nether'` y una semilla derivada para
+  el Nether.
+- `Game.worlds` mantiene dos mundos y `Game.entityManagers` dos gestores de
+  entidades; `Game.world` y `Game.entities` apuntan a la dimensión activa.
+- `PortalSystem` valida marcos de obsidiana de 2×3 a 21×21 por dentro, enciende
+  los bloques de portal y enlaza coordenadas 1:8 (Overworld ↔ Nether).
+- La generación del Nether crea netherrack, cuevas 3D, mar de lava, alma,
+  cuarzo, magma y glowstone; la llegada se hace en una sala segura tallada.
+- La luz del Nether usa ambiente 5 y fuentes de bloque; el cielo es rojo, sin
+  sol, luna, estrellas ni nubes.
+- El guardado incluye `world` (Overworld), `nether`, `dimension` y la lista de
+  portales de cada mundo.
+
+## Manos, cámara y modelo
+
+- La mano principal se dibuja siempre; la secundaria solo si `player.offhand`
+  tiene objeto. `F` intercambia la mano principal con la secundaria.
+- La mano es un único cubo de 4×12×4 px con UV de skin (manga azul en el
+  hombro y piel en la mano), transformado con el orden de
+  `FirstPersonHandsAndItemsRenderer`.
+- El modelo de tercera persona mide 32 px y se escala 0.9375: 1.875 m visuales.
+  La hitbox sigue siendo 0.6×1.8 y los ojos 1.62.
+- `player.perspective` cicla con F5: primera, tercera detrás y tercera delante;
+  la cámara retrocede 3.5 bloques y se acorta si hay pared.
+
+## Objetos funcionales
+
+- 30 objetos reales de Minecraft: cobre, herramientas, tijeras, cubos, brújula,
+  reloj, patata/zanahoria, azúcar, tarta, cuencos, estofados, manzana dorada y
+  faroles/antorchas.
+- Las recetas están en `recipes.js` y siguen las recetas de Java 1.21.4 y las
+  herramientas de cobre de 1.21.9.
+- Las fuentes nuevas son mena de cobre, caña de azúcar, champiñones, huevos de
+  gallina y drops raros de zombi.
+- Los faroles y antorchas son bloques de luz; las antorchas usan render de
+  antorcha y los faroles un cubo pequeño.
+
 ## UI
 
 - DOM + CSS pixel-art, sin imágenes externas.

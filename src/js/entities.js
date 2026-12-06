@@ -431,6 +431,34 @@
         ['eyeG', -0.055, 0.595, -0.700, 0.025, 0.025, 0.015, 'eye'],
         ['eyeH', 0.055, 0.595, -0.700, 0.025, 0.025, 0.015, 'eye']
       ]
+    },
+    pigman: {
+      palette: {
+        skin: [0.90, 0.59, 0.60], snout: [0.76, 0.42, 0.45],
+        ear: [0.82, 0.50, 0.52], shirt: [0.28, 0.34, 0.24],
+        pants: [0.34, 0.26, 0.20], gold: [0.93, 0.72, 0.20],
+        gold2: [0.70, 0.48, 0.10], eye: [0.06, 0.04, 0.03]
+      },
+      boxes: [
+        ['body', 0, 1.125, 0, 0.500, 0.750, 0.250, 'shirt'],
+        ['head', 0, 1.750, 0, 0.500, 0.500, 0.500, 'skin'],
+        ['snout', 0, 1.675, -0.285, 0.200, 0.120, 0.080, 'snout'],
+        ['earL', -0.235, 1.885, -0.060, 0.080, 0.120, 0.060, 'ear'],
+        ['earR', 0.235, 1.885, -0.060, 0.080, 0.120, 0.060, 'ear'],
+        ['rightArm', -0.375, 1.125, 0, 0.250, 0.750, 0.250, 'skin'],
+        ['leftArm', 0.375, 1.125, 0, 0.250, 0.750, 0.250, 'skin'],
+        ['rightLeg', -0.119, 0.375, 0, 0.250, 0.750, 0.250, 'pants'],
+        ['leftLeg', 0.119, 0.375, 0, 0.250, 0.750, 0.250, 'pants'],
+        ['bodyArmor', 0, 1.180, -0.138, 0.320, 0.300, 0.020, 'gold'],
+        ['armBandL', 0.375, 0.850, 0, 0.270, 0.080, 0.270, 'gold2'],
+        ['armBandR', -0.375, 0.850, 0, 0.270, 0.080, 0.270, 'gold2']
+      ],
+      details: [
+        ['eyeL', -0.115, 1.785, -0.256, 0.080, 0.055, 0.015, 'eye'],
+        ['eyeR', 0.115, 1.785, -0.256, 0.080, 0.055, 0.015, 'eye'],
+        ['nostrilL', -0.045, 1.670, -0.330, 0.030, 0.030, 0.010, 'eye'],
+        ['nostrilR', 0.045, 1.670, -0.330, 0.030, 0.030, 0.010, 'eye']
+      ]
     }
   };
 
@@ -464,7 +492,11 @@
     zombie: {
       display: 'Zombi', health: 20, width: 0.6, height: 1.95, speed: 1.55,
       passive: false, damage: 3, burns: true,
-      drops: [{ id: 'iron_ingot', min: 0, max: 1, chance: 0.18 }]
+      drops: [
+        { id: 'iron_ingot', min: 0, max: 1, chance: 0.18 },
+        { id: 'potato', min: 0, max: 1, chance: 0.025 },
+        { id: 'carrot', min: 0, max: 1, chance: 0.025 }
+      ]
     },
     skeleton: {
       display: 'Esqueleto', health: 20, width: 0.6, height: 1.99, speed: 1.45,
@@ -479,6 +511,11 @@
     spider: {
       display: 'Araña', health: 16, width: 1.4, height: 0.9, speed: 1.9,
       passive: false, damage: 2, drops: [{ id: 'string', min: 0, max: 2, chance: 0.85 }]
+    },
+    pigman: {
+      display: 'Puerco zombi', health: 20, width: 0.6, height: 1.95, speed: 1.4,
+      passive: false, neutral: true, damage: 3, burns: false,
+      drops: [{ id: 'gold_ingot', min: 0, max: 1, chance: 0.6 }]
     }
   };
 
@@ -507,11 +544,13 @@
       this.targetPlayer = false;
       this.fuse = 0;
       this.hissPlayed = false;
+      this.provokedTimer = 0;
       this.spawnX = x;
       this.spawnZ = z;
     }
 
     get isHostile() {
+      if (this.stats.neutral) return this.provokedTimer > 0;
       return !this.stats.passive;
     }
 
@@ -523,9 +562,23 @@
       this.hurtTime = Math.max(0, this.hurtTime - dt);
       this.attackCooldown = Math.max(0, this.attackCooldown - dt);
       this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
+      this.provokedTimer = Math.max(0, this.provokedTimer - dt);
       this.wanderTimer -= dt;
       this.fleeTimer = Math.max(0, this.fleeTimer - dt);
       if (this.dead) return;
+
+      /* Las gallinas ponen huevos cada 5–10 minutos. */
+      if (this.type === 'chicken') {
+        if (this.eggTimer === undefined) this.eggTimer = 300 + Math.random() * 300;
+        this.eggTimer -= dt;
+        if (this.eggTimer <= 0) {
+          this.eggTimer = 300 + Math.random() * 300;
+          if (manager && Math.hypot(player.pos[0] - this.pos[0], player.pos[2] - this.pos[2]) < 48) {
+            manager.spawnItem('egg', 1, this.pos[0], this.pos[1] + 0.3, this.pos[2],
+              (Math.random() - 0.5) * 1.2, 1.2, (Math.random() - 0.5) * 1.2);
+          }
+        }
+      }
 
       const liquid = this.liquidType(world);
       this.inWater = liquid === 'water';
@@ -686,6 +739,7 @@
       this.health -= amount;
       this.hurtTime = 0.25;
       this.fleeTimer = 2.5;
+      if (this.stats.neutral) this.provokedTimer = 10;
       if (sourcePos) {
         const dx = this.pos[0] - sourcePos[0];
         const dz = this.pos[2] - sourcePos[2];
@@ -969,6 +1023,41 @@
       return null;
     }
 
+    findNetherSpot(minDist, maxDist) {
+      const player = this.player;
+      const rng = this.rng;
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const angle = rng.next() * Math.PI * 2;
+        const dist = minDist + rng.next() * (maxDist - minDist);
+        const x = Math.floor(player.pos[0] + Math.cos(angle) * dist);
+        const z = Math.floor(player.pos[2] + Math.sin(angle) * dist);
+        if (!this.world.isLoaded(x, z)) continue;
+        const baseY = U.clamp(Math.floor(player.pos[1] + (rng.next() - 0.5) * 14), 28, 54);
+        for (let dy = -8; dy <= 8; dy++) {
+          const y = baseY + dy;
+          if (y < 30 || y > 60) continue;
+          if (this.world.getBlock(x, y, z) !== 0) continue;
+          const below = this.world.getBlock(x, y - 1, z);
+          const def = VC.BLOCKS[below];
+          if (!def || !def.collision || def.fluid) continue;
+          if (this.world.getBlock(x, y + 1, z) !== 0) continue;
+          return [x + 0.5, y + 0.02, z + 0.5];
+        }
+      }
+      return null;
+    }
+
+    spawnInitialNetherMobs(count = 4) {
+      if (this.world.dimension !== 'nether') return;
+      let spawned = 0;
+      for (let i = 0; i < 30 && spawned < count; i++) {
+        const spot = this.findNetherSpot(7, 22);
+        if (!spot) continue;
+        this.spawnMob('pigman', spot[0], spot[1], spot[2]);
+        spawned++;
+      }
+    }
+
     pickPassiveType(biome) {
       const roll = this.rng.next();
       if ((biome === 'taiga' || biome === 'forest' || biome === 'birch_forest') && roll < 0.09) {
@@ -1036,8 +1125,19 @@
       }
 
       /* Spawns */
-      this.passiveTimer -= dt;
       this.hostileTimer -= dt;
+      if (this.world.dimension === 'nether') {
+        if (this.hostileTimer <= 0) {
+          this.hostileTimer = 5;
+          const hostiles = this.mobs.filter((m) => m.isHostile).length;
+          if (hostiles < this.maxHostile && this.rng.next() < 0.85) {
+            const spot = this.findNetherSpot(8, 24);
+            if (spot) this.spawnMob('pigman', spot[0], spot[1], spot[2]);
+          }
+        }
+        return;
+      }
+      this.passiveTimer -= dt;
       if (this.passiveTimer <= 0) {
         this.passiveTimer = 3.5;
         const passives = this.mobs.filter((m) => !m.isHostile).length;

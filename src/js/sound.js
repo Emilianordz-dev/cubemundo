@@ -333,6 +333,9 @@
       } else if (type === 'wolf') {
         this.tone(180, 0.35, { type: 'sawtooth', gain: 0.035, endFreq: 120, attack: 0.04, pan });
         this.noise(0.18, { filter: 'bandpass', freq: 420, gain: 0.018, pan });
+      } else if (type === 'pigman') {
+        this.tone(155, 0.28, { type: 'sawtooth', gain: 0.035, endFreq: 110, pan });
+        this.noise(0.16, { filter: 'bandpass', freq: 360, gain: 0.018, pan });
       } else if (type === 'skeleton') {
         for (let i = 0; i < 4; i++) {
           this.noise(0.035, { filter: 'bandpass', freq: 1800 + i * 250, q: 2, gain: 0.025, delay: i * 0.07, pan });
@@ -355,6 +358,7 @@
         type === 'sheep' ? 420 :
         type === 'chicken' ? 760 :
         type === 'rabbit' ? 1050 :
+        type === 'pigman' ? 230 :
         type === 'skeleton' ? 240 :
         type === 'creeper' ? 190 :
         type === 'spider' ? 380 : 280;
@@ -365,6 +369,7 @@
     playMobDeath(type) {
       this.init();
       const base = type === 'zombie' ? 80 :
+        type === 'pigman' ? 170 :
         type === 'skeleton' ? 300 :
         type === 'creeper' ? 160 :
         type === 'spider' ? 520 : 220;
@@ -399,6 +404,31 @@
       });
       this.tone(65, 0.7, { type: 'sine', gain: 0.12, endFreq: 28 });
       this.tone(120, 0.35, { type: 'triangle', gain: 0.06, endFreq: 45 });
+    }
+
+    playPortalIgnite() {
+      this.init();
+      if (!this.ctx) return;
+      this.noise(0.55, {
+        filter: 'bandpass', freq: 900, endFreq: 2400, q: 1.2, gain: 0.06, attack: 0.01
+      });
+      this.tone(180, 0.35, { type: 'triangle', gain: 0.035, endFreq: 420 });
+      this.tone(90, 0.5, { type: 'sine', gain: 0.03, endFreq: 60 });
+    }
+
+    playPortalTravel() {
+      this.init();
+      if (!this.ctx) return;
+      this.noise(0.9, {
+        filter: 'lowpass', freq: 1800, endFreq: 180, q: 0.8, gain: 0.12, attack: 0.05
+      });
+      this.tone(110, 0.85, { type: 'sine', gain: 0.06, endFreq: 42 });
+      this.tone(330, 0.5, { type: 'triangle', gain: 0.025, endFreq: 120, delay: 0.08 });
+    }
+
+    playNetherAmbient() {
+      this.tone(48, 1.8, { type: 'sawtooth', gain: 0.018, endFreq: 38, attack: 0.4 });
+      this.noise(1.4, { filter: 'lowpass', freq: 220, gain: 0.012, attack: 0.3, pan: -0.3 });
     }
 
     playZombieAlert() {

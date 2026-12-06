@@ -19,8 +19,12 @@
       this.mesher = null;
       this.ui = null;
       this.world = null;
+      this.worlds = null;
+      this.entityManagers = null;
+      this.dimension = 'overworld';
       this.player = null;
       this.entities = null;
+      this.portalSystem = new VC.PortalSystem(this);
       this.particles = new VC.ParticleSystem(this.textures);
       this.state = 'boot';
       this.pointerLocked = false;
@@ -295,6 +299,16 @@
             if (code !== 'KeyW' && code !== 'KeyA' && code !== 'KeyS' && code !== 'KeyD') e.preventDefault();
             else e.preventDefault();
             break;
+          case 'KeyF':
+            e.preventDefault();
+            this.player.swapOffhand();
+            this.ui.updateOffhand();
+            this.ui.updateHeldItem(true);
+            break;
+          case 'F5':
+            e.preventDefault();
+            this.player.cyclePerspective();
+            break;
           case 'KeyQ':
             e.preventDefault();
             this.player.dropSelected(e.ctrlKey);
@@ -412,6 +426,7 @@
         if (active) {
           this.world.update(dt);
           this.player.update(dt, this.buildInput());
+          if (this.portalSystem) this.portalSystem.update(dt);
           this.entities.update(dt);
           this.particles.update(dt, this.world);
           this.sound.update(dt, {
@@ -447,6 +462,7 @@
       this.renderer.render({
         world: this.world,
         camera,
+        player: this.player,
         entities: this.entities,
         particles: this.particles.particles,
         target: this.player.target,
@@ -480,12 +496,23 @@
         await U.nextFrame();
 
         const world = new VC.World({ seed, type, name });
+        const nether = new VC.World({
+          seed, type: 'nether', name: 'Nether', dimension: 'nether'
+        });
+        this.dimension = 'overworld';
+        this.worlds = { overworld: world, nether };
         this.world = world;
         const spawn = world.findSpawn().slice();
         this.player = new VC.Player(world, this, { spawn, gameMode });
         this.player.setGameMode(gameMode);
         this.player.setSpawn(spawn);
         this.entities = new VC.EntityManager(world, this.player, this);
+        this.entityManagers = {
+          overworld: this.entities,
+          nether: new VC.EntityManager(nether, this.player, this)
+        };
+        this.portalSystem.cooldown = 0;
+        this.portalSystem.insideTime = 0;
         this.particles.clear();
         this.stats = { mobsKilled: 0, itemsCrafted: 0, objectives: 0 };
         this.ui.resetObjectives();
@@ -493,7 +520,9 @@
 
         const cx = Math.floor(spawn[0] / VC.CHUNK_X);
         const cz = Math.floor(spawn[2] / VC.CHUNK_Z);
-        const radius = U.clamp(this.settings.renderDistance, 2, 8);
+        /* La carga inicial no necesita todo el render distance: el resto se
+         * genera en streaming al entrar en el mundo. */
+        const radius = Math.min(U.clamp(this.settings.renderDistance, 2, 8), 2);
         await this.loadArea(cx, cz, radius, (p) => {
           this.ui.setLoadingProgress(0.05 + p * 0.88, 'Generando terreno, cuevas y biomas…');
         });
@@ -558,14 +587,30 @@
           name: data.world.name || data.name || 'Mi mundo'
         });
         world.loadFromSave(data.world);
-        this.world = world;
-        const player = new VC.Player(world, this, {
+        const nether = new VC.World({
+          seed: data.world.seed,
+          type: 'nether',
+          name: 'Nether',
+          dimension: 'nether'
+        });
+        if (data.nether) nether.loadFromSave(data.nether);
+        this.dimension = data.dimension === 'nether' ? 'nether' : 'overworld';
+        this.worlds = { overworld: world, nether };
+        this.world = this.worlds[this.dimension];
+        const player = new VC.Player(this.world, this, {
           spawn: data.player && data.player.spawn ? data.player.spawn : world.spawn || [0.5, 50, 0.5],
           gameMode: data.player && data.player.gameMode === 'creative' ? 'creative' : 'survival'
         });
         player.load(data.player || {});
+        player.world = this.world;
         this.player = player;
-        this.entities = new VC.EntityManager(world, player, this);
+        this.entities = new VC.EntityManager(this.world, player, this);
+        this.entityManagers = {
+          overworld: this.dimension === 'overworld' ? this.entities : new VC.EntityManager(world, player, this),
+          nether: this.dimension === 'nether' ? this.entities : new VC.EntityManager(nether, player, this)
+        };
+        this.portalSystem.cooldown = 0;
+        this.portalSystem.insideTime = 0;
         this.particles.clear();
         this.stats = { mobsKilled: 0, itemsCrafted: 0, objectives: 0, ...(data.stats || {}) };
         this.ui.loadObjectives(data.objectives || []);
@@ -573,7 +618,7 @@
 
         const centerX = Math.floor(player.pos[0] / VC.CHUNK_X);
         const centerZ = Math.floor(player.pos[2] / VC.CHUNK_Z);
-        const radius = U.clamp(this.settings.renderDistance, 2, 8);
+        const radius = Math.min(U.clamp(this.settings.renderDistance, 2, 8), 2);
         await this.loadArea(centerX, centerZ, radius, (p) => {
           this.ui.setLoadingProgress(0.05 + p * 0.88, 'Reconstruyendo chunks y luz…');
         });
@@ -587,7 +632,11 @@
         this.ensurePlayerNotSuffocating();
         this.ui.setLoadingProgress(0.97, 'Listo para continuar…');
         await U.nextFrame();
-        this.entities.spawnInitialMobs(3);
+        if (this.dimension === 'nether' && this.entities.spawnInitialNetherMobs) {
+          this.entities.spawnInitialNetherMobs(3);
+        } else {
+          this.entities.spawnInitialMobs(3);
+        }
         this.renderer.resize();
         this.state = 'playing';
         this.ui.startPlaying();
@@ -649,6 +698,80 @@
       chunk.mesh = mesh;
       chunk.meshDirty = false;
       this.renderer.uploadChunk(chunk);
+    }
+
+    setDimensionContext(dimension) {
+      if (!this.worlds || !this.worlds[dimension]) return false;
+      this.dimension = dimension;
+      this.world = this.worlds[dimension];
+      if (this.player) this.player.world = this.world;
+      if (this.entityManagers) this.entities = this.entityManagers[dimension];
+      return true;
+    }
+
+    ensureAreaAround(world, x, z, radius = 2) {
+      const pcx = Math.floor(x / VC.CHUNK_X);
+      const pcz = Math.floor(z / VC.CHUNK_Z);
+      const chunks = [];
+      for (let dz = -radius; dz <= radius; dz++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          chunks.push(world.ensureChunk(pcx + dx, pcz + dz));
+        }
+      }
+      for (const chunk of chunks) {
+        if (chunk.lightDirty) world.computeLight(chunk);
+        this.buildChunkMesh(chunk);
+      }
+    }
+
+    enterDimension(dimension, portal) {
+      if (!this.worlds || !portal || !this.worlds[dimension]) return false;
+      const world = this.worlds[dimension];
+      this.ensureAreaAround(world, portal.x, portal.z, 2);
+      this.setDimensionContext(dimension);
+      const player = this.player;
+      const axis = portal.axis || 0;
+      const normal = axis === 0 ? [0, 0, 1] : [1, 0, 0];
+      const canStand = (sign) => {
+        const x = Math.floor(portal.x + normal[0] * sign * 0.95);
+        const z = Math.floor(portal.z + normal[2] * sign * 0.95);
+        const y = Math.floor(portal.y + 0.12);
+        if (world.isSolid(x, y, z)) return false;
+        if (world.isSolid(x, y + 1, z)) return false;
+        return true;
+      };
+      let sign = 1;
+      if (!canStand(1) && canStand(-1)) sign = -1;
+      const x = portal.x + normal[0] * sign * 0.95;
+      const z = portal.z + normal[2] * sign * 0.95;
+      const y = portal.y + 0.02;
+      player.pos = [x, y, z];
+      player.vel = [0, 0, 0];
+      player.onGround = false;
+      player.fallDistance = 0;
+      player.fallStartY = y;
+      player.yaw = axis === 0
+        ? (sign > 0 ? Math.PI : 0)
+        : (sign > 0 ? Math.PI / 2 : -Math.PI / 2);
+      VC.ensureEntityFree(world, player, true);
+      if (VC.isEntityEmbedded(world, player)) {
+        const safe = this.findSafeSurface(portal.x, portal.z);
+        player.pos = [safe[0] + 0.5, safe[1] + 1.06, safe[2] + 0.5];
+      }
+      this.particles.clear();
+      this.portalSystem.cooldown = 3.0;
+      this.portalSystem.insideTime = 0;
+      this.autosaveTimer = 0;
+      if (dimension === 'nether' && this.entities.mobs.length === 0 &&
+          this.entities.spawnInitialNetherMobs) {
+        this.entities.spawnInitialNetherMobs(4);
+      }
+      this.ui.toast(
+        dimension === 'nether' ? 'Has entrado al Nether' : 'Has vuelto al Overworld',
+        'mode'
+      );
+      if (this.sound && dimension === 'nether') this.sound.playNetherAmbient();
+      return true;
     }
 
     placePlayerAtSafeSpawn(preferred) {
@@ -803,6 +926,10 @@
     respawnPlayer() {
       if (!this.player || !this.world) return;
       const player = this.player;
+      if (this.dimension !== 'overworld') {
+        this.setDimensionContext('overworld');
+        this.ensureAreaAround(this.world, player.spawn[0], player.spawn[2], 1);
+      }
       player.dead = false;
       player.health = player.maxHealth;
       player.air = player.maxAir;
@@ -838,13 +965,15 @@
       if (!this.world || !this.player) return false;
       try {
         const save = {
-          version: 1,
-          name: this.world.name,
+          version: 2,
+          dimension: this.dimension,
+          name: this.worlds ? this.worlds.overworld.name : this.world.name,
           gameMode: this.player.gameMode,
           savedAt: Date.now(),
           day: this.world.getDayNumber(),
           playTime: this.playTime,
-          world: this.world.serialize(),
+          world: this.worlds ? this.worlds.overworld.serialize() : this.world.serialize(),
+          nether: this.worlds ? this.worlds.nether.serialize() : null,
           player: this.player.serialize(),
           objectives: this.ui.serializeObjectives(),
           stats: { ...this.stats }
@@ -929,12 +1058,18 @@
     }
 
     teardownWorld() {
-      if (this.world && this.renderer) {
-        for (const chunk of this.world.chunks.values()) {
-          if (chunk.gpu) this.renderer.deleteChunk(chunk);
+      if (this.renderer) {
+        const worlds = this.worlds ? Object.values(this.worlds) : (this.world ? [this.world] : []);
+        for (const world of worlds) {
+          for (const chunk of world.chunks.values()) {
+            if (chunk.gpu) this.renderer.deleteChunk(chunk);
+          }
         }
       }
       this.world = null;
+      this.worlds = null;
+      this.entityManagers = null;
+      this.dimension = 'overworld';
       this.player = null;
       this.entities = null;
       this.particles.clear();

@@ -8,6 +8,9 @@
 (function () {
   const VC = window.VC;
   const U = VC.utils;
+  /* El modelo de jugador de Java mide 32 px, pero se escala a 0.9375:
+   * 1.875 m de alto, mientras que la hitbox real es 1.8×0.6. */
+  const PLAYER_MODEL_SCALE = 0.9375;
 
   /* -------------------------------------------------------------------------
    * Shaders
@@ -207,6 +210,63 @@
   }
 
   /* -------------------------------------------------------------------------
+   * Pose en espacio de cámara para el brazo en primera persona.
+   * Reproduce el orden de transformaciones de ItemInHandRenderer.
+   * -----------------------------------------------------------------------*/
+  class ViewPose {
+    constructor() {
+      this.o = [0, 0, 0];
+      this.r = [1, 0, 0];
+      this.u = [0, 1, 0];
+      /* Espacio de la pose de mano: +Z apunta hacia la cámara; la vista
+       * del mundo mira hacia -Z. */
+      this.f = [0, 0, 1];
+    }
+
+    translate(x, y, z) {
+      this.o[0] += this.r[0] * x + this.u[0] * y + this.f[0] * z;
+      this.o[1] += this.r[1] * x + this.u[1] * y + this.f[1] * z;
+      this.o[2] += this.r[2] * x + this.u[2] * y + this.f[2] * z;
+      return this;
+    }
+
+    rotateY(deg) {
+      const a = deg * Math.PI / 180;
+      const c = Math.cos(a), s = Math.sin(a);
+      const r = this.r, f = this.f;
+      this.r = [r[0] * c + f[0] * s, r[1] * c + f[1] * s, r[2] * c + f[2] * s];
+      this.f = [-r[0] * s + f[0] * c, -r[1] * s + f[1] * c, -r[2] * s + f[2] * c];
+      return this;
+    }
+
+    rotateX(deg) {
+      const a = deg * Math.PI / 180;
+      const c = Math.cos(a), s = Math.sin(a);
+      const u = this.u, f = this.f;
+      this.u = [u[0] * c - f[0] * s, u[1] * c - f[1] * s, u[2] * c - f[2] * s];
+      this.f = [u[0] * s + f[0] * c, u[1] * s + f[1] * c, u[2] * s + f[2] * c];
+      return this;
+    }
+
+    rotateZ(deg) {
+      const a = deg * Math.PI / 180;
+      const c = Math.cos(a), s = Math.sin(a);
+      const r = this.r, u = this.u;
+      this.r = [r[0] * c - u[0] * s, r[1] * c - u[1] * s, r[2] * c - u[2] * s];
+      this.u = [r[0] * s + u[0] * c, r[1] * s + u[1] * c, r[2] * s + u[2] * c];
+      return this;
+    }
+
+    point(x, y, z) {
+      return [
+        this.o[0] + this.r[0] * x + this.u[0] * y + this.f[0] * z,
+        this.o[1] + this.r[1] * x + this.u[1] * y + this.f[1] * z,
+        this.o[2] + this.r[2] * x + this.u[2] * y + this.f[2] * z
+      ];
+    }
+  }
+
+  /* -------------------------------------------------------------------------
    * Renderer
    * -----------------------------------------------------------------------*/
   class Renderer {
@@ -224,6 +284,9 @@
       this.envTextures = {};
       this.batch = new Batch(8192);
       this.lineBatch = new Batch(1024);
+      this.handBatch = new Batch(1024);
+      this.handItemBatch = new Batch(512);
+      this.playerBatch = new Batch(2048);
       this.skyBuffer = null;
       this.atlasTexture = null;
       this.uintIndices = false;
@@ -504,6 +567,17 @@
      * Paleta del cielo
      * -------------------------------------------------------------------*/
     skyPalette(world) {
+      if (world.dimension === 'nether') {
+        return {
+          horizon: [0.30, 0.055, 0.028],
+          zenith: [0.075, 0.010, 0.008],
+          ground: [0.16, 0.025, 0.012],
+          sunColor: [0.55, 0.12, 0.035],
+          stars: 0,
+          daylight: 0.72,
+          nether: true
+        };
+      }
       const sunH = world.getSunHeight();
       const day = U.smoothstep(0.08, 0.42, sunH);
       const night = 1 - U.smoothstep(-0.3, 0.02, sunH);
@@ -535,6 +609,14 @@
         return { color: [0.06, 0.22, 0.38], near: 1, far: 18 };
       }
       const rd = this.settings.renderDistance || 4;
+      if (world.dimension === 'nether') {
+        const far = Math.max(24, rd * 16 - 8);
+        return {
+          color: palette.horizon,
+          near: far * 0.28,
+          far: far * 0.88
+        };
+      }
       const far = Math.max(32, rd * 16 - 3);
       return {
         color: palette.horizon,
@@ -600,8 +682,9 @@
       gl.disableVertexAttribArray(2);
       gl.disableVertexAttribArray(3);
       gl.vertexAttribPointer(loc.aPos, 2, gl.FLOAT, false, 8, 0);
-      const sun = world.getSunDirection();
-      const moon = [-sun[0], -sun[1], -sun[2]];
+      const nether = world.dimension === 'nether';
+      const sun = nether ? [0, -1, 0] : world.getSunDirection();
+      const moon = nether ? [0, 1, 0] : [-sun[0], -sun[1], -sun[2]];
       gl.uniform3fv(loc.uZenith, palette.zenith);
       gl.uniform3fv(loc.uHorizon, palette.horizon);
       gl.uniform3fv(loc.uGround, palette.ground);
@@ -1023,6 +1106,389 @@
     }
 
     /* ---------------------------------------------------------------------
+     * Manos en primera persona
+     * -------------------------------------------------------------------*/
+    addViewBox(batch, cx, cy, cz, sx, sy, sz, color, rotY = 0, rotZ = 0) {
+      const hx = sx / 2;
+      const hy = sy / 2;
+      const hz = sz / 2;
+      const local = [
+        [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+        [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]
+      ];
+      const cyaw = Math.cos(rotY), syaw = Math.sin(rotY);
+      const croll = Math.cos(rotZ), sroll = Math.sin(rotZ);
+      const world = local.map((v) => {
+        let x = v[0] * cyaw + v[2] * syaw;
+        let z = -v[0] * syaw + v[2] * cyaw;
+        const y = v[1];
+        const x2 = x * croll - y * sroll;
+        const y2 = x * sroll + y * croll;
+        return [cx + x2, cy + y2, cz + z];
+      });
+      const faces = [
+        { idx: [4, 5, 6, 7], shade: 0.92 },
+        { idx: [1, 0, 3, 2], shade: 0.78 },
+        { idx: [5, 1, 2, 6], shade: 0.84 },
+        { idx: [0, 4, 7, 3], shade: 0.70 },
+        { idx: [7, 6, 2, 3], shade: 1.05 },
+        { idx: [0, 1, 5, 4], shade: 0.55 }
+      ];
+      for (const face of faces) {
+        const c = [
+          U.clamp(color[0] * face.shade, 0, 1),
+          U.clamp(color[1] * face.shade, 0, 1),
+          U.clamp(color[2] * face.shade, 0, 1),
+          1
+        ];
+        batch.quad(
+          world[face.idx[0]], world[face.idx[1]],
+          world[face.idx[2]], world[face.idx[3]], c
+        );
+      }
+    }
+
+    addViewTexturedBox(batch, cx, cy, cz, sx, sy, sz, tileName, rotY = 0) {
+      const hx = sx / 2;
+      const hy = sy / 2;
+      const hz = sz / 2;
+      const local = [
+        [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+        [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]
+      ];
+      const cyaw = Math.cos(rotY), syaw = Math.sin(rotY);
+      const world = local.map((v) => [
+        cx + v[0] * cyaw + v[2] * syaw,
+        cy + v[1],
+        cz - v[0] * syaw + v[2] * cyaw
+      ]);
+      const uv = this.textures.getUV(tileName);
+      const uvRect = [
+        [uv.u0, uv.v1], [uv.u1, uv.v1], [uv.u1, uv.v0], [uv.u0, uv.v0]
+      ];
+      const faces = [
+        [4, 5, 6, 7], [1, 0, 3, 2], [5, 1, 2, 6],
+        [0, 4, 7, 3], [7, 6, 2, 3], [0, 1, 5, 4]
+      ];
+      const shades = [0.92, 0.78, 0.84, 0.70, 1.05, 0.55];
+      for (let f = 0; f < faces.length; f++) {
+        const idx = faces[f];
+        const s = shades[f];
+        batch.texturedQuad(
+          [world[idx[0]], world[idx[1]], world[idx[2]], world[idx[3]]],
+          uvRect,
+          [s, s, s, 1]
+        );
+      }
+    }
+
+    addPoseBox(batch, pose, minX, minY, minZ, sx, sy, sz, tileName, tint = [1, 1, 1]) {
+      const x0 = minX / 16, y0 = minY / 16, z0 = minZ / 16;
+      const x1 = (minX + sx) / 16, y1 = (minY + sy) / 16, z1 = (minZ + sz) / 16;
+      const p = [
+        pose.point(x0, y0, z0), pose.point(x1, y0, z0),
+        pose.point(x1, y1, z0), pose.point(x0, y1, z0),
+        pose.point(x0, y0, z1), pose.point(x1, y0, z1),
+        pose.point(x1, y1, z1), pose.point(x0, y1, z1)
+      ];
+      const uv = this.textures.getUV(tileName);
+      const uvRect = [
+        [uv.u0, uv.v1], [uv.u1, uv.v1], [uv.u1, uv.v0], [uv.u0, uv.v0]
+      ];
+      const faces = [
+        [4, 5, 6, 7, 0.92], [1, 0, 3, 2, 0.78],
+        [5, 1, 2, 6, 0.84], [0, 4, 7, 3, 0.70],
+        [7, 6, 2, 3, 1.05], [0, 1, 5, 4, 0.55]
+      ];
+      for (const face of faces) {
+        const s = face[4];
+        batch.texturedQuad(
+          [p[face[0]], p[face[1]], p[face[2]], p[face[3]]],
+          uvRect,
+          [tint[0] * s, tint[1] * s, tint[2] * s, 1]
+        );
+      }
+    }
+
+    addArmModel(batch, pose, mainHand) {
+      const f = mainHand ? 1 : -1;
+      /* PlayerModel clásico: pivote del brazo derecho en (-5, 2, 0) y del
+       * izquierdo en (5, 2, 0), con zRot ±0.1 rad. La caja mide 4×12×4 px
+       * y va de y -2 a y 10 respecto al pivote (el hombro es y=0). */
+      pose.translate(f * -5 / 16, 2 / 16, 0);
+      pose.rotateZ(f * (0.1 * 180 / Math.PI));
+      const x0 = -3 / 16, y0 = -2 / 16, z0 = -2 / 16;
+      const x1 = 1 / 16, y1 = 10 / 16, z1 = 2 / 16;
+      const p = [
+        pose.point(x0, y0, z0), pose.point(x1, y0, z0),
+        pose.point(x1, y1, z0), pose.point(x0, y1, z0),
+        pose.point(x0, y0, z1), pose.point(x1, y0, z1),
+        pose.point(x1, y1, z1), pose.point(x0, y1, z1)
+      ];
+      const tile = this.textures.getUV('player_arm');
+      const map = (u, v) => [
+        tile.u0 + (u / 16) * (tile.u1 - tile.u0),
+        tile.v1 - (v / 16) * (tile.v1 - tile.v0)
+      ];
+      /* UV clásica de la skin: las cuatro tiras laterales van de la fila 4
+       * a la 16 y las tapas de 4×4 ocupan las filas 0–4. */
+      const sideRects = [
+        [12, 4, 16, 16], [4, 4, 8, 16],
+        [8, 4, 12, 16], [0, 4, 4, 16]
+      ];
+      const faces = [
+        [4, 5, 6, 7], [1, 0, 3, 2],
+        [5, 1, 2, 6], [0, 4, 7, 3],
+        [7, 6, 2, 3], [0, 1, 5, 4]
+      ];
+      const shades = [0.92, 0.78, 0.84, 0.70, 1.05, 0.55];
+      for (let f = 0; f < 6; f++) {
+        const idx = faces[f];
+        const s = shades[f];
+        let uvs;
+        if (f < 4) {
+          const [u0, v0, u1, v1] = sideRects[f];
+          /* El extremo inferior del cubo es el hombro (manga azul) y el
+           * superior es la mano (piel). */
+          uvs = [
+            map(u0, v0), map(u1, v0),
+            map(u1, v1), map(u0, v1)
+          ];
+        } else {
+          /* Tapa superior = mano (piel); inferior = hombro (manga). */
+          const [u0, v0, u1, v1] = f === 4 ? [8, 0, 12, 4] : [4, 0, 8, 4];
+          uvs = [
+            map(u0, v1), map(u1, v1),
+            map(u1, v0), map(u0, v0)
+          ];
+        }
+        batch.texturedQuad(
+          [p[idx[0]], p[idx[1]], p[idx[2]], p[idx[3]]],
+          uvs,
+          [s, s, s, 1]
+        );
+      }
+    }
+
+    addHeldBlock(batch, pose, blockDef, size, meta = 0) {
+      const h = size / 2;
+      const local = [
+        [-h, -h, -h], [h, -h, -h], [h, h, -h], [-h, h, -h],
+        [-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]
+      ];
+      const p = local.map((v) => pose.point(v[0], v[1], v[2]));
+      const faces = [
+        { idx: [4, 5, 6, 7], face: 0, shade: 0.92 },
+        { idx: [1, 0, 3, 2], face: 1, shade: 0.78 },
+        { idx: [5, 1, 2, 6], face: 2, shade: 0.84 },
+        { idx: [0, 4, 7, 3], face: 3, shade: 0.70 },
+        { idx: [7, 6, 2, 3], face: 4, shade: 1.05 },
+        { idx: [0, 1, 5, 4], face: 5, shade: 0.55 }
+      ];
+      for (const face of faces) {
+        const tileName = VC.getFaceTexture(blockDef, face.face, meta);
+        const uv = this.textures.getUV(tileName);
+        const s = face.shade;
+        batch.texturedQuad(
+          [p[face.idx[0]], p[face.idx[1]], p[face.idx[2]], p[face.idx[3]]],
+          [[uv.u0, uv.v1], [uv.u1, uv.v1], [uv.u1, uv.v0], [uv.u0, uv.v0]],
+          [s, s, s, 1]
+        );
+      }
+    }
+
+    addHeldBillboard(batch, tileName, mainHand, swingProgress, bob) {
+      const f = mainHand ? 1 : -1;
+      const uv = this.textures.getUV(tileName);
+      const s = Math.sin(Math.sqrt(U.clamp(swingProgress, 0, 1)) * Math.PI);
+      const cx = f * (0.56 - 0.08 * s);
+      const cy = -0.28 + bob - 0.10 * s;
+      const cz = -0.84;
+      const size = 0.82;
+      const h = size / 2;
+      /* El icono mira a la cámara y se inclina 22°, como el modelo de mano
+       * de Java, pero sin quedar de canto y sin salirse de la pantalla. */
+      const angle = f * (-22 + 18 * s) * Math.PI / 180;
+      const ca = Math.cos(angle);
+      const sa = Math.sin(angle);
+      const point = (x, y) => [
+        cx + x * ca - y * sa,
+        cy + x * sa + y * ca,
+        cz + x * 0.10
+      ];
+      const corners = [
+        point(-h, -h), point(h, -h), point(h, h), point(-h, h)
+      ];
+      batch.texturedQuad(corners, [
+        [uv.u0, uv.v0], [uv.u1, uv.v0], [uv.u1, uv.v1], [uv.u0, uv.v1]
+      ], [1, 1, 1, 1]);
+    }
+
+    drawFirstPersonHand(batch, player, stack, mainHand, swingProgress, bob) {
+      const f = mainHand ? 1 : -1;
+      if (!stack) {
+        /* Mano vacía: renderPlayerArm exacto de Java. */
+        const f1 = Math.sqrt(swingProgress);
+        const f2 = -0.3 * Math.sin(f1 * Math.PI);
+        const f3 = 0.4 * Math.sin(f1 * (Math.PI * 2));
+        const f4 = -0.4 * Math.sin(swingProgress * Math.PI);
+        const pose = new ViewPose();
+        pose.translate(f * (f2 + 0.64000005), f3 - 0.6 + bob, f4 - 0.71999997);
+        pose.rotateY(f * 45);
+        const f5 = Math.sin(swingProgress * swingProgress * Math.PI);
+        const f6 = Math.sin(f1 * Math.PI);
+        pose.rotateY(f * f6 * 70);
+        pose.rotateZ(f * f5 * -20);
+        pose.translate(f * -1 / 16, 3.6 / 16, 3.5 / 16);
+        pose.rotateZ(f * 120);
+        pose.rotateX(200);
+        pose.rotateY(f * -135);
+        pose.translate(f * 5.6 / 16, 0, 0);
+        /* Encuadre en espacio de vista: el hombro queda en la esquina
+         * inferior derecha y la mano entra hacia el centro, como en Java. */
+        pose.o[0] += 0.30;
+        pose.o[1] -= 0.12;
+        this.addArmModel(batch, pose, mainHand);
+        return;
+      }
+
+      /* Con objeto, Java no dibuja el brazo: dibuja el objeto en la posición
+       * de la mano con la transformación de ItemTransforms. */
+      const def = VC.getItemDef(stack.id);
+      if (!def) return;
+      /* Los objetos no bloque se dibujan como icono orientado a la cámara:
+       * así se reconoce la herramienta completa y nunca queda de canto. */
+      if (!def.isBlock || !def.blockDef) {
+        this.addHeldBillboard(batch, def.icon || stack.id, mainHand, swingProgress, bob);
+        return;
+      }
+      const attack = swingProgress;
+      const pose = new ViewPose();
+      pose.translate(f * 0.56, -0.52 + bob, -0.72);
+      const sqrtAttack = Math.sqrt(attack);
+      const xSwing = -0.4 * Math.sin(sqrtAttack * Math.PI);
+      const ySwing = 0.2 * Math.sin(sqrtAttack * (Math.PI * 2));
+      const zSwing = -0.2 * Math.sin(attack * Math.PI);
+      pose.translate(f * xSwing, ySwing, zSwing);
+      pose.rotateY(f * (45 + Math.sin(attack * attack * Math.PI) * -20));
+      pose.rotateZ(f * Math.sin(sqrtAttack * Math.PI) * -20);
+      pose.rotateX(Math.sin(sqrtAttack * Math.PI) * -80);
+      pose.rotateY(f * -45);
+      /* Bloque: giro de 45° y escala 0.4 de item/block. */
+      pose.rotateY(f * 45);
+      this.addHeldBlock(batch, pose, def.blockDef, 0.4);
+    }
+
+    addPlayerBox(batch, player, cx, cy, cz, sx, sy, sz, color) {
+      const yaw = player.yaw || 0;
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      const scale = PLAYER_MODEL_SCALE;
+      cx *= scale; cy *= scale; cz *= scale;
+      sx *= scale; sy *= scale; sz *= scale;
+      const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+      const local = [
+        [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+        [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]
+      ];
+      const world = local.map((v) => {
+        const lx = v[0] + cx;
+        const ly = v[1] + cy;
+        const lz = v[2] + cz;
+        return [
+          player.pos[0] + lx * cos + lz * sin,
+          player.pos[1] + ly,
+          player.pos[2] - lx * sin + lz * cos
+        ];
+      });
+      const faces = [
+        { idx: [4, 5, 6, 7], shade: 0.92 },
+        { idx: [1, 0, 3, 2], shade: 0.78 },
+        { idx: [5, 1, 2, 6], shade: 0.84 },
+        { idx: [0, 4, 7, 3], shade: 0.70 },
+        { idx: [7, 6, 2, 3], shade: 1.05 },
+        { idx: [0, 1, 5, 4], shade: 0.55 }
+      ];
+      for (const face of faces) {
+        const c = [
+          U.clamp(color[0] * face.shade, 0, 1),
+          U.clamp(color[1] * face.shade, 0, 1),
+          U.clamp(color[2] * face.shade, 0, 1),
+          1
+        ];
+        batch.quad(
+          world[face.idx[0]], world[face.idx[1]],
+          world[face.idx[2]], world[face.idx[3]], c
+        );
+      }
+    }
+
+    drawPlayerModel(player) {
+      const batch = this.playerBatch;
+      batch.reset();
+      const skin = [0.94, 0.72, 0.56];
+      const shirt = [0.22, 0.45, 0.70];
+      const pants = [0.20, 0.24, 0.45];
+      const shoes = [0.14, 0.12, 0.12];
+      const hair = [0.27, 0.18, 0.11];
+      const eye = [0.08, 0.07, 0.06];
+      const walk = Math.sin((player.bobPhase || 0) * 2) * 0.09 * (player.walkAmount || 0);
+      const swing = Math.sin((1 - U.clamp(player.swingTime || 0, 0, 1)) * Math.PI);
+      const rightArmZ = -walk - swing * 0.18;
+      const leftArmZ = walk;
+
+      this.addPlayerBox(batch, player, -0.125, 0.375, walk, 0.25, 0.75, 0.25, pants);
+      this.addPlayerBox(batch, player, 0.125, 0.375, -walk, 0.25, 0.75, 0.25, pants);
+      this.addPlayerBox(batch, player, -0.125, 0.045, walk - 0.02, 0.25, 0.09, 0.28, shoes);
+      this.addPlayerBox(batch, player, 0.125, 0.045, -walk - 0.02, 0.25, 0.09, 0.28, shoes);
+      this.addPlayerBox(batch, player, 0, 1.125, 0, 0.50, 0.75, 0.25, shirt);
+      this.addPlayerBox(batch, player, -0.375, 1.125, rightArmZ, 0.25, 0.75, 0.25, skin);
+      this.addPlayerBox(batch, player, 0.375, 1.125, leftArmZ, 0.25, 0.75, 0.25, skin);
+      this.addPlayerBox(batch, player, -0.375, 1.375, rightArmZ, 0.265, 0.28, 0.265, shirt);
+      this.addPlayerBox(batch, player, 0.375, 1.375, leftArmZ, 0.265, 0.28, 0.265, shirt);
+      this.addPlayerBox(batch, player, 0, 1.75, 0, 0.50, 0.50, 0.50, skin);
+      this.addPlayerBox(batch, player, 0, 1.99, 0.01, 0.50, 0.05, 0.50, hair);
+      this.addPlayerBox(batch, player, 0, 1.80, 0.235, 0.50, 0.27, 0.06, hair);
+      this.addPlayerBox(batch, player, -0.11, 1.80, -0.255, 0.075, 0.07, 0.02, eye);
+      this.addPlayerBox(batch, player, 0.11, 1.80, -0.255, 0.075, 0.07, 0.02, eye);
+      this.addPlayerBox(batch, player, 0, 1.66, -0.255, 0.18, 0.035, 0.02, [0.55, 0.30, 0.25]);
+
+      this.drawSimple(batch, this.gl.TRIANGLES, null, 0);
+    }
+
+    drawHands(state) {
+      const player = state.player;
+      if (!player || player.dead || player.perspective !== 0) return;
+      const gl = this.gl;
+      const batch = this.handItemBatch;
+      batch.reset();
+      const main = player.getHeldStack ? player.getHeldStack() : null;
+      const off = player.getOffhandStack ? player.getOffhandStack() : null;
+      const swingProgress = 1 - U.clamp(player.swingTime || 0, 0, 1);
+      const walk = player.walkAmount || 0;
+      const bob = Math.sin((player.bobPhase || 0) * 2) * 0.012 * walk;
+      this.drawFirstPersonHand(batch, player, main, true, swingProgress, bob);
+      /* La mano izquierda solo se dibuja si la mano secundaria tiene objeto. */
+      if (off) {
+        this.drawFirstPersonHand(batch, player, off, false, swingProgress * 0.8, bob);
+      }
+      if (batch.count === 0) return;
+      const savedViewProj = this.viewProj;
+      this.viewProj = this.projection;
+      /* La mano se dibuja al final y con su propio depth limpio: así se
+       * ocultan las caras interiores del cubo y no la tapa el mundo. */
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+      gl.disable(gl.BLEND);
+      this.drawSimple(batch, gl.TRIANGLES, this.atlasTexture, 0.1);
+      this.viewProj = savedViewProj;
+    }
+
+    /* ---------------------------------------------------------------------
      * Render principal
      * -------------------------------------------------------------------*/
     render(state) {
@@ -1058,14 +1524,22 @@
       gl.disable(gl.BLEND);
 
       this.drawSky(world, palette);
-      this.drawCelestialBodies(world, palette);
+      if (world.dimension !== 'nether') {
+        this.drawCelestialBodies(world, palette);
+      }
       this.drawChunks(world, palette, fog, cameraData);
       this.drawItemEntities(entities, cameraData);
       this.drawEntities(entities);
+      if (state.player && state.player.perspective !== 0) {
+        this.drawPlayerModel(state.player);
+      }
       this.drawParticles(particles, cameraData);
-      this.drawClouds(world, palette);
+      if (world.dimension !== 'nether') {
+        this.drawClouds(world, palette);
+      }
       this.drawHighlight(target);
       if (crackStage >= 0) this.drawCracks(target, crackStage);
+      this.drawHands(state);
 
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);

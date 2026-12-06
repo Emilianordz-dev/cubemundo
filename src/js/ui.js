@@ -116,7 +116,8 @@
         'set-render', 'set-pixel', 'set-clouds', 'set-fps', 'set-fov', 'set-sens',
         'set-invert', 'set-autojump', 'set-volume', 'set-music', 'val-render',
         'val-pixel', 'val-fov', 'val-sens', 'val-volume', 'val-music',
-        'hotbar', 'hearts', 'air-bubbles', 'held-name', 'held-item',
+        'hotbar', 'offhand-slot', 'offhand-img', 'offhand-count',
+        'hearts', 'air-bubbles', 'held-name', 'held-item',
         'held-item-img', 'held-item-durability', 'crosshair', 'debug-panel',
         'toast-stack', 'item-pickup-feed', 'chat-log', 'chat-input-wrap',
         'chat-input', 'underwater-overlay', 'hurt-overlay', 'vignette',
@@ -1655,9 +1656,26 @@
       }
     }
 
+    updateOffhand() {
+      const player = this.game.player;
+      if (!player) return;
+      const stack = player.getOffhandStack ? player.getOffhandStack() : null;
+      const wrap = this.el['offhand-slot'];
+      if (!stack || this.currentScreen !== 'none') {
+        wrap.classList.add('hidden');
+        return;
+      }
+      const def = VC.getItemDef(stack.id);
+      this.el['offhand-img'].src = this.iconFor(stack.id, 48);
+      this.el['offhand-img'].alt = def ? def.display : stack.id;
+      this.el['offhand-count'].textContent = stack.count > 1 ? String(stack.count) : '';
+      wrap.classList.remove('hidden');
+    }
+
     updateHeldItem(force = false) {
       const player = this.game.player;
       if (!player) return;
+      this.updateOffhand();
       const stack = player.getHeldStack();
       const def = stack ? VC.getItemDef(stack.id) : null;
       const signature = stack ? stack.id + '|' + stack.count + '|' + (stack.damage || 0) + '|' + this.currentScreen : 'empty|' + this.currentScreen;
@@ -1761,7 +1779,8 @@
       const time = U.formatClock(game.world.getTimeOfDay());
       const day = game.world.getDayNumber();
       const lines = [
-        '<b>Cubemundo</b> ' + VC.VERSION + ' · ' + game.fps + ' FPS',
+        '<b>Cubemundo</b> ' + VC.VERSION + ' · ' + game.fps + ' FPS · ' +
+          (game.dimension === 'nether' ? 'Nether' : 'Overworld'),
         'XYZ: ' + pos[0].toFixed(2) + ' / ' + pos[1].toFixed(2) + ' / ' + pos[2].toFixed(2),
         'Chunk: ' + cx + ', ' + cz + ' · Mirando: ' + dir,
         'Bioma: ' + biome + ' · Hora: ' + time + ' · Día: ' + day,
@@ -1951,7 +1970,7 @@
         case 'help':
           say('/help · /time day|night|set <0..1> · /gamemode <survival|creative>', '#ffdf7a');
           say('/give <objeto> [cantidad] · /tp <x> <y> <z> · /summon <mob>', '#ffdf7a');
-          say('/seed · /spawn · /clear · /kill · /daylight', '#ffdf7a');
+          say('/dimension overworld|nether · /perspective 1|2|3 · /seed · /spawn · /clear · /kill · /daylight', '#ffdf7a');
           break;
         case 'time': {
           const arg = (parts[0] || '').toLowerCase();
@@ -2003,9 +2022,52 @@
           const d = player.getForward();
           const x = player.pos[0] + d[0] * 3;
           const z = player.pos[2] + d[2] * 3;
-          const y = world.getTopSolid(Math.floor(x), Math.floor(z)) + 1;
+          const y = world.dimension === 'nether'
+            ? Math.max(32, Math.floor(player.pos[1]))
+            : world.getTopSolid(Math.floor(x), Math.floor(z)) + 1;
           this.game.entities.spawnMob(type, x, y, z);
           say('Invocado: ' + type, '#9fe8c2');
+          break;
+        }
+        case 'perspective': {
+          const arg = (parts[0] || '').toLowerCase();
+          const map = { '1': 0, first: 0, primera: 0, '2': 1, third: 1, tercera: 1, back: 1, '3': 2, front: 2, segunda: 2 };
+          if (map[arg] === undefined) {
+            say('Uso: /perspective 1|2|3 (primera, tercera detrás, tercera delante)', '#ff9b9b');
+            break;
+          }
+          player.setPerspective(map[arg]);
+          say('Perspectiva cambiada.', '#9fe8c2');
+          break;
+        }
+        case 'dimension': {
+          const dim = (parts[0] || '').toLowerCase();
+          if (dim !== 'overworld' && dim !== 'nether') {
+            say('Uso: /dimension overworld|nether', '#ff9b9b');
+            break;
+          }
+          if (dim === this.game.dimension) {
+            say('Ya estás en ' + (dim === 'nether' ? 'el Nether' : 'el Overworld') + '.', '#ffdf7a');
+            break;
+          }
+          const dest = this.game.worlds && this.game.worlds[dim];
+          if (!dest) { say('Esa dimensión no está disponible.', '#ff9b9b'); break; }
+          let portal = null;
+          if (dim === 'nether') {
+            const tx = Math.floor(player.pos[0] / 8);
+            const tz = Math.floor(player.pos[2] / 8);
+            portal = dest.findPortalNear(tx, tz, 24) ||
+              this.game.portalSystem.createNetherPortal(dest, tx, tz);
+          } else {
+            const tx = Math.floor(player.pos[0] * 8);
+            const tz = Math.floor(player.pos[2] * 8);
+            portal = dest.findPortalNear(tx, tz, 24) ||
+              this.game.portalSystem.createOverworldPortal(dest, tx, tz);
+          }
+          if (portal) {
+            this.game.enterDimension(dim, portal);
+            say('Dimensión: ' + (dim === 'nether' ? 'Nether' : 'Overworld'), '#9fe8c2');
+          }
           break;
         }
         case 'seed':
