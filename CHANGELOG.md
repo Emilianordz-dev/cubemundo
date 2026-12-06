@@ -14,9 +14,11 @@ y el versionado semántico [SemVer](https://semver.org/lang/es/).
   el frente de la mano mire al lado contrario.
 - Se restauraron el orden de caras y las UV originales del brazo; el giro no
   necesita invertir el winding.
-- **Ajuste en vivo:** `/handroll 0|90|180|270` y la tecla **F9** permiten girar
-  la muñeca sin recargar. La release 0.3.2 se sobrescribe con este ajuste; no se
-  crea una 0.3.3.
+- **Rotación final ajustada:** reposo **X=69°, Y=0°, Z=-22°**; ruptura
+  **X=-138°, Y=0°, Z=0°**. La rotación de ruptura se mezcla con la animación
+  mientras se mina.
+- El modo debug con deslizables se quedó en local, en la rama `debug-hand`, y no
+  se publica. La release 0.3.2 se sobrescribe; no se crea una 0.3.3.
 - Parche visual; sin cambios de jugabilidad ni rendimiento.
 
 ## [0.3.1] - 2026-12-05

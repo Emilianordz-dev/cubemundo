@@ -1970,7 +1970,7 @@
         case 'help':
           say('/help · /time day|night|set <0..1> · /gamemode <survival|creative>', '#ffdf7a');
           say('/give <objeto> [cantidad] · /tp <x> <y> <z> · /summon <mob>', '#ffdf7a');
-          say('/dimension overworld|nether · /perspective 1|2|3 · /handroll 0|90|180|270 · /seed · /spawn · /clear · /kill · /daylight', '#ffdf7a');
+          say('/dimension overworld|nether · /perspective 1|2|3 · /seed · /spawn · /clear · /kill · /daylight', '#ffdf7a');
           break;
         case 'time': {
           const arg = (parts[0] || '').toLowerCase();
@@ -2027,16 +2027,6 @@
             : world.getTopSolid(Math.floor(x), Math.floor(z)) + 1;
           this.game.entities.spawnMob(type, x, y, z);
           say('Invocado: ' + type, '#9fe8c2');
-          break;
-        }
-        case 'handroll': {
-          const angle = Number(parts[0]);
-          if (!Number.isFinite(angle)) {
-            say('Uso: /handroll 0|90|180|270', '#ff9b9b');
-            break;
-          }
-          this.game.renderer.armRoll = ((Math.round(angle) % 360) + 360) % 360;
-          say('Giro de mano: ' + this.game.renderer.armRoll + '°', '#9fe8c2');
           break;
         }
         case 'perspective': {

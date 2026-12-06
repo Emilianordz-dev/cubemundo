@@ -309,14 +309,6 @@
             e.preventDefault();
             this.player.cyclePerspective();
             break;
-          case 'F9': {
-            e.preventDefault();
-            const angles = [0, 90, 180, 270];
-            const index = angles.indexOf(this.renderer.armRoll);
-            this.renderer.armRoll = angles[(index + 1) % angles.length];
-            this.ui.toast('Giro de mano: ' + this.renderer.armRoll + '°', 'info');
-            break;
-          }
           case 'KeyQ':
             e.preventDefault();
             this.player.dropSelected(e.ctrlKey);

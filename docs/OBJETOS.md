@@ -49,9 +49,10 @@ el mismo cubo de **4×12×4 px**, no varios segmentos.
 - La mano es **un único cubo rectangular** de 4×12×4 px con la UV clásica de
   la skin: laterales 4×12, arriba/abajo 4×4, manga azul en el hombro y piel en
   la mano. No son cajas separadas.
-- La mano derecha se **gira 180° sobre su eje longitudinal** para que el frente
-  mire al lado contrario, manteniendo el hombro en el lado derecho y la
-  dirección del brazo hacia el centro. El giro no cambia el winding ni las UV.
+- La mano derecha usa una rotación final ajustada visualmente: **reposo
+  X=69°, Y=0°, Z=-22°**; **ruptura X=-138°, Y=0°, Z=0°**. La rotación de ruptura
+  se mezcla con la animación mientras se mina y no afecta a la mano en reposo.
+  El hombro permanece en el lado derecho.
 - Los bloques se dibujan como un cubo 3D pequeño con la transformación
   `item/block` (giro de 45° y escala 0.4).
 - Los objetos no colocables se dibujan con su icono orientado a la cámara,

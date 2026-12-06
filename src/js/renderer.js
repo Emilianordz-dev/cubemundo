@@ -304,7 +304,14 @@
       this.playerBatch = new Batch(2048);
       this.mobCorners = MOB_SIGNS.map(() => [0, 0, 0]);
       this.mobColor = [1, 1, 1, 1];
-      this.armRoll = 180;
+      /* Rotación final de la mano (ajustada en modo debug local). */
+      this.armRotX = 69;
+      this.armRotY = 0;
+      this.armRotZ = -22;
+      this.armBreakRotX = -138;
+      this.armBreakRotY = 0;
+      this.armBreakRotZ = 0;
+      this.armBreakAmount = 0;
       this.skyBuffer = null;
       this.atlasTexture = null;
       this.uintIndices = false;
@@ -1232,10 +1239,15 @@
        * y va de y -2 a y 10 respecto al pivote (el hombro es y=0). */
       pose.translate(f * -5 / 16, 2 / 16, 0);
       pose.rotateZ(f * (0.1 * 180 / Math.PI));
-      /* Giro de muñeca configurable: el brazo conserva la dirección de
-       * Minecraft (hacia el centro) y el frente de la mano gira alrededor
-       * de su eje longitudinal. */
-      pose.rotateY(this.armRoll);
+      /* Rotación final de reposo y rotación extra durante la ruptura. */
+      pose.rotateX(this.armRotX);
+      pose.rotateY(this.armRotY);
+      pose.rotateZ(this.armRotZ);
+      if (this.armBreakAmount > 0.0001) {
+        pose.rotateX(this.armBreakRotX * this.armBreakAmount);
+        pose.rotateY(this.armBreakRotY * this.armBreakAmount);
+        pose.rotateZ(this.armBreakRotZ * this.armBreakAmount);
+      }
       const x0 = -3 / 16;
       const x1 = 1 / 16;
       const y0 = -2 / 16, z0 = -2 / 16;
@@ -1369,6 +1381,9 @@
          * inferior derecha y la mano entra hacia el centro, como en Java. */
         pose.o[0] += 0.30;
         pose.o[1] -= 0.12;
+        /* La rotación de ruptura solo actúa mientras se está minando. */
+        const swingAmount = Math.sin(Math.sqrt(swingProgress) * Math.PI);
+        this.armBreakAmount = player.mining ? swingAmount : 0;
         this.addArmModel(batch, pose, mainHand);
         return;
       }

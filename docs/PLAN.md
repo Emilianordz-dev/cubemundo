@@ -99,7 +99,8 @@ clara y documentación profesional en GitHub.
 - [x] Giro de muñeca 180° sobre el eje longitudinal del brazo.
 - [x] Dirección del brazo restaurada (hacia el centro), hombro a la derecha.
 - [x] Winding/UV originales restaurados.
-- [x] Ajuste en vivo con `/handroll 0|90|180|270` y F9.
+- [x] Rotación final: reposo X=69°, Y=0°, Z=-22°; ruptura X=-138°, Y=0°, Z=0°.
+- [x] Modo debug con deslizables solo en la rama local `debug-hand`.
 - [x] Tag y release `v0.3.2` (se sobrescribe con el ajuste; no se crea 0.3.3).
 
 ---
