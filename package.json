@@ -1,6 +1,6 @@
 {
   "name": "cubemundo",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Juego de construcción y supervivencia por bloques con HTML5, Canvas/WebGL, CSS y JavaScript puro. Proyecto original desarrollado por IA.",
   "type": "module",

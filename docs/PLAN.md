@@ -94,6 +94,13 @@ clara y documentación profesional en GitHub.
 - [x] Cambio visual pequeño sin tocar jugabilidad ni rendimiento.
 - [x] Tag y release `v0.3.1`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.3.1
 
+## Criterios de aceptación de v0.3.2
+
+- [x] Giro de muñeca 180° sobre el eje longitudinal del brazo.
+- [x] Dirección del brazo restaurada (hacia el centro), hombro a la derecha.
+- [x] Winding/UV originales restaurados.
+- [ ] Tag y release `v0.3.2` (pendiente de publicar).
+
 ---
 
 Desarrollado por IA (OpenCode) · Publicado por Emilianordz-dev.

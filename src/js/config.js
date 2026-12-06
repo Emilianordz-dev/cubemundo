@@ -7,7 +7,7 @@
 
 window.VC = window.VC || {};
 
-VC.VERSION = '0.3.1';
+VC.VERSION = '0.3.2';
 VC.GAME_TITLE = 'Cubemundo';
 VC.GAME_SUBTITLE = 'Explora · Construye · Sobrevive';
 

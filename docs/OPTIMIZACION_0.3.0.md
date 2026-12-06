@@ -8,6 +8,9 @@ mallar, iluminar y dibujar el mundo, sobre todo al cargar chunks nuevos.
 
 - Chrome headless con WebGL por GPU (ANGLE/D3D11, AMD Radeon integrada),
   ventana de 1262×704.
+- Al terminar la medición, cerrar el Chrome headless y salir del pointer lock
+  (`document.exitPointerLock()`): una ventana headless que conserva el pointer
+  lock deja `ClipCursor` activo y atrapa el ratón de todo Windows.
 - Mundo normal, modo creativo, semilla `perf-030`.
 - Para comparar el mallado se cargan 289 chunks (radio 8) de forma síncrona y se
   mide el tiempo de `ensureChunk` + `buildChunkMesh`.

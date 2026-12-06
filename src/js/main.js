@@ -320,10 +320,17 @@
       document.addEventListener('keyup', (e) => {
         this.keys[e.code] = false;
       });
-      window.addEventListener('blur', () => this.clearInput());
+      window.addEventListener('blur', () => {
+        this.clearInput();
+        // Si la ventana pierde el foco, liberar el pointer lock: si no,
+        // Windows deja ClipCursor activo y el ratón queda atrapado en el
+        // área del juego incluso dentro de otros programas.
+        this.exitPointerLock();
+      });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           this.clearInput();
+          this.exitPointerLock();
           if (this.state === 'playing' && this.world && this.player && !this.player.dead) {
             this.saveGame(true);
           }

@@ -4,6 +4,18 @@ Todos los cambios importantes de Cubemundo se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado semántico [SemVer](https://semver.org/lang/es/).
 
+## [0.3.2] - 2026-12-05
+
+### Corregido
+
+- **Mano derecha, giro de muñeca real:** la 0.3.1 espejaba el brazo en
+  horizontal y cambiaba su dirección. Ahora el brazo conserva la dirección de
+  Minecraft (hacia el centro) y se gira 180° sobre su eje longitudinal para que
+  el frente de la mano mire al lado contrario.
+- Se restauraron el orden de caras y las UV originales del brazo; el giro no
+  necesita invertir el winding.
+- Parche visual; sin cambios de jugabilidad ni rendimiento.
+
 ## [0.3.1] - 2026-12-05
 
 ### Corregido

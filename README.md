@@ -1,6 +1,6 @@
 # Cubemundo
 
-Un juego original de construcción y supervivencia por bloques, creado desde cero con HTML5, Canvas/WebGL, CSS y JavaScript puro. **v0.3.1** · Sin frameworks, sin dependencias y sin recursos externos.
+Un juego original de construcción y supervivencia por bloques, creado desde cero con HTML5, Canvas/WebGL, CSS y JavaScript puro. **v0.3.2** · Sin frameworks, sin dependencias y sin recursos externos.
 
 > **Demo en vivo:** https://emilianordz-dev.github.io/cubemundo/
 

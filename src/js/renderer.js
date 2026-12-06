@@ -1231,10 +1231,11 @@
        * y va de y -2 a y 10 respecto al pivote (el hombro es y=0). */
       pose.translate(f * -5 / 16, 2 / 16, 0);
       pose.rotateZ(f * (0.1 * 180 / Math.PI));
-      /* Espejo horizontal del brazo derecho: el hombro sigue en el lado
-       * derecho, pero el frente de la mano mira hacia la derecha. */
-      const x0 = -1 / 16;
-      const x1 = 3 / 16;
+      /* Giro de muñeca de 180°: el brazo conserva la dirección de Minecraft
+       * (hacia el centro) pero el frente de la mano mira al lado contrario. */
+      pose.rotateY(180);
+      const x0 = -3 / 16;
+      const x1 = 1 / 16;
       const y0 = -2 / 16, z0 = -2 / 16;
       const y1 = 10 / 16, z1 = 2 / 16;
       const p = [
@@ -1280,10 +1281,9 @@
             map(u1, v0), map(u0, v0)
           ];
         }
-        /* Orden invertido para conservar el winding tras el espejo. */
         batch.texturedQuad(
-          [p[idx[3]], p[idx[2]], p[idx[1]], p[idx[0]]],
-          [uvs[3], uvs[2], uvs[1], uvs[0]],
+          [p[idx[0]], p[idx[1]], p[idx[2]], p[idx[3]]],
+          uvs,
           [s, s, s, 1]
         );
       }

@@ -91,6 +91,15 @@ Prueba automática sobre la versión optimizada:
   caras ni mueva la manga al extremo equivocado.
 - Sin cambios de jugabilidad ni de rendimiento.
 
+## Regresión 0.3.2
+
+- La 0.3.1 cambiaba la dirección del brazo al espejarlo; la 0.3.2 vuelve a la
+  dirección de Minecraft (hacia el centro) y gira la muñeca 180° sobre el eje
+  longitudinal.
+- El frente de la mano mira al lado contrario y el hombro sigue en el lado
+  derecho.
+- Winding y UV originales restaurados; sin cambios de jugabilidad ni rendimiento.
+
 ---
 
 Desarrollado por IA (OpenCode) · Publicado por Emilianordz-dev.
