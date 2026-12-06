@@ -304,6 +304,7 @@
       this.playerBatch = new Batch(2048);
       this.mobCorners = MOB_SIGNS.map(() => [0, 0, 0]);
       this.mobColor = [1, 1, 1, 1];
+      this.armRoll = 180;
       this.skyBuffer = null;
       this.atlasTexture = null;
       this.uintIndices = false;
@@ -1231,9 +1232,10 @@
        * y va de y -2 a y 10 respecto al pivote (el hombro es y=0). */
       pose.translate(f * -5 / 16, 2 / 16, 0);
       pose.rotateZ(f * (0.1 * 180 / Math.PI));
-      /* Giro de muñeca de 180°: el brazo conserva la dirección de Minecraft
-       * (hacia el centro) pero el frente de la mano mira al lado contrario. */
-      pose.rotateY(180);
+      /* Giro de muñeca configurable: el brazo conserva la dirección de
+       * Minecraft (hacia el centro) y el frente de la mano gira alrededor
+       * de su eje longitudinal. */
+      pose.rotateY(this.armRoll);
       const x0 = -3 / 16;
       const x1 = 1 / 16;
       const y0 = -2 / 16, z0 = -2 / 16;
