@@ -99,7 +99,7 @@ clara y documentación profesional en GitHub.
 - [x] Giro de muñeca 180° sobre el eje longitudinal del brazo.
 - [x] Dirección del brazo restaurada (hacia el centro), hombro a la derecha.
 - [x] Winding/UV originales restaurados.
-- [ ] Tag y release `v0.3.2` (pendiente de publicar).
+- [x] Tag y release `v0.3.2`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.3.2
 
 ---
 
