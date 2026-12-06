@@ -547,6 +547,8 @@
       this.provokedTimer = 0;
       this.spawnX = x;
       this.spawnZ = z;
+      /* Cajas de render reutilizadas; evita arrays y objetos por frame. */
+      this._renderBoxes = [];
     }
 
     get isHostile() {
@@ -776,50 +778,89 @@
      * -------------------------------------------------------------------*/
     getRenderBoxes() {
       const model = MOB_MODELS[this.type] || MOB_MODELS.pig;
-      const palette = model.palette;
+      if (!model.prepared) {
+        const prepared = [];
+        const classify = (name) => {
+          const low = name.toLowerCase();
+          if (low.startsWith('leg') || low.startsWith('arm')) {
+            return { kind: 1, index: Number(low.replace(/[^0-9]/g, '')) || 0 };
+          }
+          if (low.includes('wing')) return { kind: 2, index: 0 };
+          if (low.startsWith('body') || low === 'upperbody' ||
+              low.startsWith('head') || low === 'wool') {
+            return { kind: 3, index: 0 };
+          }
+          return { kind: 0, index: 0 };
+        };
+        const push = (entries, animated) => {
+          for (const [name, cx, cy, cz, sx, sy, sz, colorKey] of entries) {
+            const c = classify(name);
+            const base = model.palette[colorKey] || model.palette.body || [0.8, 0.8, 0.8];
+            prepared.push({
+              cx, cy, cz, sx, sy, sz, base, animated,
+              kind: c.kind, index: c.index
+            });
+          }
+        };
+        push(model.boxes, true);
+        push(model.details, false);
+        model.prepared = prepared;
+      }
+      const prepared = model.prepared;
+      const boxes = this._renderBoxes;
       const hurt = this.hurtTime > 0;
       const fuseFlash = this.type === 'creeper' && this.fuse > 0 &&
         Math.floor(this.fuse * 12) % 2 === 0;
-      const tint = (c) => {
-        if (hurt) {
-          return [Math.min(1, c[0] * 1.6 + 0.15), c[1] * 0.45, c[2] * 0.45];
-        }
-        if (fuseFlash) {
-          return [Math.min(1, c[0] * 1.25 + 0.45), Math.min(1, c[1] * 1.25 + 0.45), Math.min(1, c[2] * 1.25 + 0.45)];
-        }
-        return c;
-      };
-      const boxes = [];
+      const tintMode = hurt ? 1 : (fuseFlash ? 2 : 0);
       const legSwing = Math.sin(this.walkPhase);
-      const bob = Math.abs(Math.sin(this.walkPhase)) * (this.type === 'rabbit' ? 0.035 : 0.012);
+      const legAmount = this.type === 'spider' ? 0.045 : 0.075;
+      const bob = Math.abs(Math.sin(this.walkPhase)) *
+        (this.type === 'rabbit' ? 0.035 : 0.012);
 
-      const add = (name, cx, cy, cz, sx, sy, sz, colorKey, animated = true) => {
-        const base = palette[colorKey] || palette.body || [0.8, 0.8, 0.8];
-        let z = cz;
-        let y = cy;
-        let x = cx;
-        if (animated) {
-          const low = name.toLowerCase();
-          if (low.startsWith('leg') || low.startsWith('arm')) {
-            const index = Number(low.replace(/[^0-9]/g, '')) || 0;
-            const phase = legSwing + (index % 2 ? Math.PI : 0);
-            z += Math.sin(phase) * (this.type === 'spider' ? 0.045 : 0.075);
+      for (let i = 0; i < prepared.length; i++) {
+        const p = prepared[i];
+        let x = p.cx;
+        let y = p.cy;
+        let z = p.cz;
+        if (p.animated) {
+          if (p.kind === 1) {
+            const phase = legSwing + (p.index % 2 ? Math.PI : 0);
+            z += Math.sin(phase) * legAmount;
             y += Math.max(0, Math.sin(phase)) * 0.012;
-          } else if (low.includes('wing')) {
+          } else if (p.kind === 2) {
             z += Math.sin(this.walkPhase * 2) * 0.035;
-          } else if (low.startsWith('body') || low === 'upperbody' || low.startsWith('head') || low === 'wool') {
+          } else if (p.kind === 3) {
             y += bob;
           }
         }
-        boxes.push({ cx: x, cy: y, cz: z, sx, sy, sz, color: tint(base) });
-      };
-
-      for (const [name, cx, cy, cz, sx, sy, sz, colorKey] of model.boxes) {
-        add(name, cx, cy, cz, sx, sy, sz, colorKey, true);
+        let box = boxes[i];
+        if (!box) {
+          box = { cx: 0, cy: 0, cz: 0, sx: 0, sy: 0, sz: 0, color: [0, 0, 0] };
+          boxes[i] = box;
+        }
+        box.cx = x;
+        box.cy = y;
+        box.cz = z;
+        box.sx = p.sx;
+        box.sy = p.sy;
+        box.sz = p.sz;
+        const base = p.base;
+        if (tintMode === 0) {
+          box.color = base;
+        } else {
+          const c = box.color;
+          if (tintMode === 1) {
+            c[0] = Math.min(1, base[0] * 1.6 + 0.15);
+            c[1] = base[1] * 0.45;
+            c[2] = base[2] * 0.45;
+          } else {
+            c[0] = Math.min(1, base[0] * 1.25 + 0.45);
+            c[1] = Math.min(1, base[1] * 1.25 + 0.45);
+            c[2] = Math.min(1, base[2] * 1.25 + 0.45);
+          }
+        }
       }
-      for (const [name, cx, cy, cz, sx, sy, sz, colorKey] of model.details) {
-        add(name, cx, cy, cz, sx, sy, sz, colorKey, false);
-      }
+      boxes.length = prepared.length;
       return boxes;
     }
   }

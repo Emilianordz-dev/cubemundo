@@ -665,11 +665,37 @@
     return boxes;
   }
 
+  /**
+   * Comprobación booleana sin asignar cajas: se detiene en el primer bloque
+   * sólido que solape la hitbox. Es la versión que usan las criaturas cada
+   * frame para saber si están atascadas.
+   */
+  function hasSolidCollision(world, box) {
+    if (!world || !world.isSolid) return false;
+    const minX = Math.floor(box.minX + COLLISION_EPS);
+    const maxX = Math.floor(box.maxX - COLLISION_EPS);
+    const minY = Math.floor(box.minY + COLLISION_EPS);
+    const maxY = Math.floor(box.maxY - COLLISION_EPS);
+    const minZ = Math.floor(box.minZ + COLLISION_EPS);
+    const maxZ = Math.floor(box.maxZ - COLLISION_EPS);
+    if (minX > maxX || minY > maxY || minZ > maxZ) return false;
+    for (let y = minY; y <= maxY; y++) {
+      for (let z = minZ; z <= maxZ; z++) {
+        for (let x = minX; x <= maxX; x++) {
+          if (!world.isSolid(x, y, z)) continue;
+          if (box.minX < x + 1 && box.maxX > x &&
+              box.minY < y + 1 && box.maxY > y &&
+              box.minZ < z + 1 && box.maxZ > z) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function isEntityEmbedded(world, entity) {
     const width = entity.width || VC.PLAYER_WIDTH;
     const height = entity.height || VC.PLAYER_HEIGHT;
-    const box = entityBox(entity.pos, width, height);
-    return collectSolidBoxes(world, box).length > 0;
+    return hasSolidCollision(world, entityBox(entity.pos, width, height));
   }
 
   function isEntityOnGround(world, entity) {
@@ -705,8 +731,8 @@
 
     for (let iteration = 0; iteration < 8; iteration++) {
       const box = entityBox(pos, width, height);
+      if (!hasSolidCollision(world, box)) break;
       const collisions = collectSolidBoxes(world, box);
-      if (collisions.length === 0) break;
 
       let best = null;
       let bestUp = null;
@@ -745,7 +771,7 @@
       const origin = [pos[0], pos[1], pos[2]];
       const freeAt = (x, y, z) => {
         const probe = entityBox([x, y, z], width, height);
-        return collectSolidBoxes(world, probe).length === 0;
+        return !hasSolidCollision(world, probe);
       };
       let found = null;
       for (let dy = 0.5; dy <= 4.01 && !found; dy += 0.5) {
@@ -820,8 +846,9 @@
       /* --- X --- */
       if (vel[0] !== 0) {
         pos[0] += vel[0] * stepDt;
-        const collisions = collectSolidBoxes(world, entityBox(pos, width, height));
-        if (collisions.length > 0) {
+        const box = entityBox(pos, width, height);
+        if (hasSolidCollision(world, box)) {
+          const collisions = collectSolidBoxes(world, box);
           if (vel[0] > 0) {
             let wall = Infinity;
             for (const c of collisions) wall = Math.min(wall, c.minX);
@@ -840,8 +867,9 @@
       /* --- Z --- */
       if (vel[2] !== 0) {
         pos[2] += vel[2] * stepDt;
-        const collisions = collectSolidBoxes(world, entityBox(pos, width, height));
-        if (collisions.length > 0) {
+        const box = entityBox(pos, width, height);
+        if (hasSolidCollision(world, box)) {
+          const collisions = collectSolidBoxes(world, box);
           if (vel[2] > 0) {
             let wall = Infinity;
             for (const c of collisions) wall = Math.min(wall, c.minZ);
@@ -860,8 +888,9 @@
       /* --- Y --- */
       if (vel[1] !== 0) {
         pos[1] += vel[1] * stepDt;
-        const collisions = collectSolidBoxes(world, entityBox(pos, width, height));
-        if (collisions.length > 0) {
+        const box = entityBox(pos, width, height);
+        if (hasSolidCollision(world, box)) {
+          const collisions = collectSolidBoxes(world, box);
           if (vel[1] > 0) {
             let ceiling = Infinity;
             for (const c of collisions) ceiling = Math.min(ceiling, c.minY);

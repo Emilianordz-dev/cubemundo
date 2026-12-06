@@ -12,6 +12,21 @@
    * 1.875 m de alto, mientras que la hitbox real es 1.8×0.6. */
   const PLAYER_MODEL_SCALE = 0.9375;
 
+  /* Esquinas y caras reutilizadas por el render de criaturas. */
+  const MOB_SIGNS = [
+    [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+    [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
+  ];
+  const MOB_FACES = [
+    { idx: [4, 5, 6, 7], shade: 0.90 },
+    { idx: [1, 0, 3, 2], shade: 0.78 },
+    { idx: [5, 1, 2, 6], shade: 0.84 },
+    { idx: [0, 4, 7, 3], shade: 0.70 },
+    { idx: [7, 6, 2, 3], shade: 1.04 },
+    { idx: [0, 1, 5, 4], shade: 0.55 }
+  ];
+  const MOB_DEFAULT_COLOR = [0.8, 0.8, 0.8];
+
   /* -------------------------------------------------------------------------
    * Shaders
    * -----------------------------------------------------------------------*/
@@ -287,6 +302,8 @@
       this.handBatch = new Batch(1024);
       this.handItemBatch = new Batch(512);
       this.playerBatch = new Batch(2048);
+      this.mobCorners = MOB_SIGNS.map(() => [0, 0, 0]);
+      this.mobColor = [1, 1, 1, 1];
       this.skyBuffer = null;
       this.atlasTexture = null;
       this.uintIndices = false;
@@ -377,6 +394,7 @@
       ]), gl.STATIC_DRAW);
 
       this.batchBuffer = gl.createBuffer();
+      this.batchCapacity = 0;
       this.lineBuffer = gl.createBuffer();
 
       this.atlasTexture = this.createTexture2D(this.textures.atlasCanvas, gl.NEAREST, false);
@@ -631,7 +649,16 @@
     uploadBatch(batch, buffer) {
       const gl = this.gl;
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, batch.data.subarray(0, batch.count * 9), gl.DYNAMIC_DRAW);
+      const bytes = batch.count * 9 * 4;
+      /* bufferData reasigna el buffer; bufferSubData reutiliza la capacidad
+       * y evita reallocaciones por frame. */
+      if (bytes > this.batchCapacity) {
+        let capacity = Math.max(65536, this.batchCapacity || 0);
+        while (capacity < bytes) capacity *= 2;
+        gl.bufferData(gl.ARRAY_BUFFER, capacity, gl.DYNAMIC_DRAW);
+        this.batchCapacity = capacity;
+      }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.data.subarray(0, batch.count * 9));
     }
 
     bindSimpleAttribs() {
@@ -889,6 +916,8 @@
       const px = mob.pos[0];
       const py = mob.pos[1];
       const pz = mob.pos[2];
+      const corners = this.mobCorners;
+      const color = this.mobColor;
       for (const box of boxes) {
         const cx = box.cx;
         const cy = box.cy;
@@ -896,40 +925,25 @@
         const sx = box.sx / 2;
         const sy = box.sy / 2;
         const sz = box.sz / 2;
-        const local = [
-          [-sx, -sy, -sz], [sx, -sy, -sz], [sx, sy, -sz], [-sx, sy, -sz],
-          [-sx, -sy, sz], [sx, -sy, sz], [sx, sy, sz], [-sx, sy, sz]
-        ];
-        const world = local.map((v) => {
-          const lx = v[0] + cx;
-          const ly = v[1] + cy;
-          const lz = v[2] + cz;
-          return [
-            px + lx * cos + lz * sin,
-            py + ly,
-            pz - lx * sin + lz * cos
-          ];
-        });
-        /* caras: sur, norte, este, oeste, arriba, abajo */
-        const faces = [
-          { idx: [4, 5, 6, 7], shade: 0.90 },
-          { idx: [1, 0, 3, 2], shade: 0.78 },
-          { idx: [5, 1, 2, 6], shade: 0.84 },
-          { idx: [0, 4, 7, 3], shade: 0.70 },
-          { idx: [7, 6, 2, 3], shade: 1.04 },
-          { idx: [0, 1, 5, 4], shade: 0.55 }
-        ];
-        const color = box.color || [0.8, 0.8, 0.8];
-        for (const face of faces) {
-          const c = [
-            U.clamp(color[0] * face.shade, 0, 1),
-            U.clamp(color[1] * face.shade, 0, 1),
-            U.clamp(color[2] * face.shade, 0, 1),
-            1
-          ];
+        for (let i = 0; i < 8; i++) {
+          const sign = MOB_SIGNS[i];
+          const v = corners[i];
+          const lx = cx + sign[0] * sx;
+          const ly = cy + sign[1] * sy;
+          const lz = cz + sign[2] * sz;
+          v[0] = px + lx * cos + lz * sin;
+          v[1] = py + ly;
+          v[2] = pz - lx * sin + lz * cos;
+        }
+        const tint = box.color || MOB_DEFAULT_COLOR;
+        for (let f = 0; f < 6; f++) {
+          const face = MOB_FACES[f];
+          color[0] = U.clamp(tint[0] * face.shade, 0, 1);
+          color[1] = U.clamp(tint[1] * face.shade, 0, 1);
+          color[2] = U.clamp(tint[2] * face.shade, 0, 1);
           batch.quad(
-            world[face.idx[0]], world[face.idx[1]],
-            world[face.idx[2]], world[face.idx[3]], c
+            corners[face.idx[0]], corners[face.idx[1]],
+            corners[face.idx[2]], corners[face.idx[3]], color
           );
         }
       }
