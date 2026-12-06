@@ -182,6 +182,7 @@ cubemundo/
 ├─ index.html                 # Punto de entrada: menús, pantallas y canvas
 ├─ README.md
 ├─ LICENSE                    # MIT, Emilianordz-dev
+├─ LEGAL.md                   # Identidad, mecánicas y licencia
 ├─ CHANGELOG.md
 ├─ package.json               # Scripts de servidor local, sin dependencias
 ├─ iniciar.bat                # Lanzador de Windows
@@ -279,10 +280,15 @@ Consulta **[docs/PLAN.md](docs/PLAN.md)** para el plan detallado y
 
 Repositorio: **https://github.com/Emilianordz-dev/cubemundo**
 
-Cubemundo es un proyecto original de género voxel. No está afiliado, asociado,
-autorizado ni respaldado por terceros. Las marcas y los paquetes de texturas que
-el usuario importe pertenecen a sus respectivos autores y no forman parte de este
-repositorio.
+Cubemundo es un juego de voxels independiente, con código y arte originales, que
+implementa de forma deliberada mecánicas y características del género popularizadas
+por Minecraft; algunas de ellas son equivalentes o funcionalmente idénticas. No
+copia ni incluye código, texturas, sonidos, modelos, nombres, marcas ni otros assets
+de Mojang o Microsoft, y no está afiliado, patrocinado ni respaldado por ellos.
+«Minecraft» es una marca de Mojang/Microsoft y se menciona solo a título descriptivo
+y comparativo. El texto completo está en **[LEGAL.md](LEGAL.md)**. Los paquetes de
+texturas que el usuario importe pertenecen a sus respectivos autores y no forman
+parte de este repositorio.
 
 ---
 
