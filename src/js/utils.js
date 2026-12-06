@@ -164,15 +164,16 @@
   const G2 = (3 - Math.sqrt(3)) / 6;
   const F3 = 1 / 3;
   const G3 = 1 / 6;
-  const GRAD2 = [
-    [1, 1], [-1, 1], [1, -1], [-1, -1],
-    [1, 0], [-1, 0], [0, 1], [0, -1]
-  ];
-  const GRAD3 = [
-    [1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0],
-    [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1],
-    [0, 1, 1], [0, -1, 1], [0, 1, -1], [0, -1, -1]
-  ];
+  /* Gradientes planos: evita miles de arrays anidados por chunk. */
+  const GRAD2 = new Int8Array([
+    1, 1, -1, 1, 1, -1, -1, -1,
+    1, 0, -1, 0, 0, 1, 0, -1
+  ]);
+  const GRAD3 = new Int8Array([
+    1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0,
+    1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1,
+    0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1
+  ]);
 
   class SimplexNoise {
     constructor(seed = 1337) {
@@ -214,21 +215,21 @@
       let n0 = 0, n1 = 0, n2 = 0;
       let t0 = 0.5 - x0 * x0 - y0 * y0;
       if (t0 > 0) {
-        const gi = perm[ii + perm[jj]] % 8;
+        const gi = (perm[ii + perm[jj]] % 8) * 2;
         t0 *= t0;
-        n0 = t0 * t0 * (GRAD2[gi][0] * x0 + GRAD2[gi][1] * y0);
+        n0 = t0 * t0 * (GRAD2[gi] * x0 + GRAD2[gi + 1] * y0);
       }
       let t1 = 0.5 - x1 * x1 - y1 * y1;
       if (t1 > 0) {
-        const gi = perm[ii + i1 + perm[jj + j1]] % 8;
+        const gi = (perm[ii + i1 + perm[jj + j1]] % 8) * 2;
         t1 *= t1;
-        n1 = t1 * t1 * (GRAD2[gi][0] * x1 + GRAD2[gi][1] * y1);
+        n1 = t1 * t1 * (GRAD2[gi] * x1 + GRAD2[gi + 1] * y1);
       }
       let t2 = 0.5 - x2 * x2 - y2 * y2;
       if (t2 > 0) {
-        const gi = perm[ii + 1 + perm[jj + 1]] % 8;
+        const gi = (perm[ii + 1 + perm[jj + 1]] % 8) * 2;
         t2 *= t2;
-        n2 = t2 * t2 * (GRAD2[gi][0] * x2 + GRAD2[gi][1] * y2);
+        n2 = t2 * t2 * (GRAD2[gi] * x2 + GRAD2[gi + 1] * y2);
       }
       return 70 * (n0 + n1 + n2);
     }
@@ -273,27 +274,27 @@
 
       let t0 = 0.6 - x0 * x0 - y0 * y0 - z0 * z0;
       if (t0 > 0) {
-        const gi = permMod12[ii + perm[jj + perm[kk]]];
+        const gi = permMod12[ii + perm[jj + perm[kk]]] * 3;
         t0 *= t0;
-        n0 = t0 * t0 * (GRAD3[gi][0] * x0 + GRAD3[gi][1] * y0 + GRAD3[gi][2] * z0);
+        n0 = t0 * t0 * (GRAD3[gi] * x0 + GRAD3[gi + 1] * y0 + GRAD3[gi + 2] * z0);
       }
       let t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
       if (t1 > 0) {
-        const gi = permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]];
+        const gi = permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]] * 3;
         t1 *= t1;
-        n1 = t1 * t1 * (GRAD3[gi][0] * x1 + GRAD3[gi][1] * y1 + GRAD3[gi][2] * z1);
+        n1 = t1 * t1 * (GRAD3[gi] * x1 + GRAD3[gi + 1] * y1 + GRAD3[gi + 2] * z1);
       }
       let t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
       if (t2 > 0) {
-        const gi = permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]];
+        const gi = permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]] * 3;
         t2 *= t2;
-        n2 = t2 * t2 * (GRAD3[gi][0] * x2 + GRAD3[gi][1] * y2 + GRAD3[gi][2] * z2);
+        n2 = t2 * t2 * (GRAD3[gi] * x2 + GRAD3[gi + 1] * y2 + GRAD3[gi + 2] * z2);
       }
       let t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
       if (t3 > 0) {
-        const gi = permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]];
+        const gi = permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]] * 3;
         t3 *= t3;
-        n3 = t3 * t3 * (GRAD3[gi][0] * x3 + GRAD3[gi][1] * y3 + GRAD3[gi][2] * z3);
+        n3 = t3 * t3 * (GRAD3[gi] * x3 + GRAD3[gi + 1] * y3 + GRAD3[gi + 2] * z3);
       }
       return 32 * (n0 + n1 + n2 + n3);
     }
@@ -890,6 +891,8 @@
   /* -------------------------------------------------------------------------
    * 9. Constructor de mallas con memoria reutilizable
    * -----------------------------------------------------------------------*/
+  const AO_ONE = [1, 1, 1, 1];
+
   class MeshBuilder {
     constructor(initialQuads = 1536) {
       this.capacity = initialQuads * 4;
@@ -897,6 +900,9 @@
       this.indices = new Uint32Array(initialQuads * 6);
       this.vertexCount = 0;
       this.indexCount = 0;
+      /* Scratch reutilizado por doubleQuad; quad copia los valores al
+       * buffer inmediatamente, así que no hay aliasing entre caras. */
+      this.light4 = [0, 0, 0, 0];
     }
 
     reset() {
@@ -944,24 +950,17 @@
     quad(p0, p1, p2, p3, uv, lights, tint, ao) {
       this.ensure(4, 6);
       const base = this.vertexCount;
-      const [u0, v0, u1, v1] = uv;
-      const corners = [
-        [u0, v0], [u1, v0], [u1, v1], [u0, v1]
-      ];
-      const verts = [p0, p1, p2, p3];
-      for (let i = 0; i < 4; i++) {
-        const p = verts[i];
-        const uvPair = corners[i];
-        const aoValue = ao[i];
-        this.vertex(
-          p[0], p[1], p[2],
-          uvPair[0], uvPair[1],
-          lights[i],
-          tint[0] * aoValue,
-          tint[1] * aoValue,
-          tint[2] * aoValue
-        );
-      }
+      const u0 = uv[0], v0 = uv[1], u1 = uv[2], v1 = uv[3];
+      const a0 = ao[0], a1 = ao[1], a2 = ao[2], a3 = ao[3];
+      const r = tint[0], g = tint[1], b = tint[2];
+      this.vertex(p0[0], p0[1], p0[2], u0, v0, lights[0],
+        r * a0, g * a0, b * a0);
+      this.vertex(p1[0], p1[1], p1[2], u1, v0, lights[1],
+        r * a1, g * a1, b * a1);
+      this.vertex(p2[0], p2[1], p2[2], u1, v1, lights[2],
+        r * a2, g * a2, b * a2);
+      this.vertex(p3[0], p3[1], p3[2], u0, v1, lights[3],
+        r * a3, g * a3, b * a3);
       const indexBase = this.indexCount;
       this.indices[indexBase] = base;
       this.indices[indexBase + 1] = base + 1;
@@ -974,14 +973,18 @@
 
     /** Cuadrado doble (para plantas y carteles). */
     doubleQuad(v0, v1, v2, v3, uv, light, tint) {
-      this.quad(v0, v1, v2, v3, uv, [light, light, light, light], tint, [1, 1, 1, 1]);
-      this.quad(v3, v2, v1, v0, uv, [light, light, light, light], tint, [1, 1, 1, 1]);
+      const l = this.light4;
+      l[0] = l[1] = l[2] = l[3] = light;
+      this.quad(v0, v1, v2, v3, uv, l, tint, AO_ONE);
+      this.quad(v3, v2, v1, v0, uv, l, tint, AO_ONE);
     }
 
     finish() {
+      /* Vistas, no copias: uploadChunk sube los datos a la GPU de forma
+       * inmediata y el builder se reutiliza en el siguiente chunk. */
       return {
-        vertices: this.vertices.slice(0, this.vertexCount * 9),
-        indices: this.indices.slice(0, this.indexCount),
+        vertices: this.vertices.subarray(0, this.vertexCount * 9),
+        indices: this.indices.subarray(0, this.indexCount),
         vertexCount: this.vertexCount,
         indexCount: this.indexCount
       };

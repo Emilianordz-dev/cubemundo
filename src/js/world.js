@@ -126,6 +126,14 @@
       this.waterId = VC.getBlockId('water');
       this.lavaId = VC.getBlockId('lava');
       this.airId = 0;
+
+      /* Lookup de paso de luz por id; evita resolver la definición en cada
+       * vecino durante la propagación de luz. */
+      this.passableById = new Uint8Array(256);
+      for (let id = 0; id < VC.BLOCKS.length; id++) {
+        const def = VC.BLOCKS[id];
+        this.passableById[id] = (id === 0 || (def && !def.opaque)) ? 1 : 0;
+      }
     }
 
     /* ---------------------------------------------------------------------
@@ -274,6 +282,19 @@
       const heights = new Int16Array(SX * SZ);
       const biomes = new Array(SX * SZ);
       const air = 0;
+      /* IDs hoistados: B() consulta un Map y se llamaba miles de veces. */
+      const stoneId = B('stone');
+      const dirtId = B('dirt');
+      const grassId = B('grass_block');
+      const sandId = B('sand');
+      const sandstoneId = B('sandstone');
+      const snowId = B('snow_block');
+      const gravelId = B('gravel');
+      const clayId = B('clay');
+      const iceId = B('ice');
+      const bedrockId = this.bedrockId;
+      const waterId = this.waterId;
+      const lavaId = this.lavaId;
 
       const setLocal = (x, y, z, id, meta = 0) => {
         if (x < 0 || x >= SX || y < 0 || y >= SY || z < 0 || z >= SZ) return;
@@ -287,6 +308,8 @@
       };
 
       /* 1. Altura y superficies */
+      const blocks = chunk.blocks;
+      const yStride = SX * SZ;
       for (let z = 0; z < SZ; z++) {
         for (let x = 0; x < SX; x++) {
           const wx = baseX + x;
@@ -297,34 +320,34 @@
           heights[col] = h;
           biomes[col] = biome;
 
-          setLocal(x, 0, z, this.bedrockId);
-          if (U.hash2i(wx, wz, this.seed ^ 0xb01) < 0.6) setLocal(x, 1, z, this.bedrockId);
-          if (U.hash2i(wx, wz, this.seed ^ 0xb02) < 0.25) setLocal(x, 2, z, this.bedrockId);
+          blocks[col] = bedrockId;
+          if (U.hash2i(wx, wz, this.seed ^ 0xb01) < 0.6) blocks[col + yStride] = bedrockId;
+          if (U.hash2i(wx, wz, this.seed ^ 0xb02) < 0.25) blocks[col + yStride * 2] = bedrockId;
 
           const isOcean = h < VC.SEA_LEVEL;
           for (let y = 1; y <= h; y++) {
-            let id = B('stone');
+            let id = stoneId;
             const depth = h - y;
             if (depth < 3) {
-              if (biome === 'desert') id = depth < 1 ? B('sand') : B('sandstone');
-              else if (biome === 'beach' || isOcean) id = depth < 1 ? B('sand') : (depth < 3 ? B('sandstone') : B('stone'));
-              else if (biome === 'snowy') id = depth < 1 ? B('snow_block') : B('dirt');
-              else if (biome === 'mountains' && h > 68) id = B('stone');
-              else id = depth < 1 ? B('grass_block') : B('dirt');
+              if (biome === 'desert') id = depth < 1 ? sandId : sandstoneId;
+              else if (biome === 'beach' || isOcean) id = depth < 1 ? sandId : (depth < 3 ? sandstoneId : stoneId);
+              else if (biome === 'snowy') id = depth < 1 ? snowId : dirtId;
+              else if (biome === 'mountains' && h > 68) id = stoneId;
+              else id = depth < 1 ? grassId : dirtId;
             }
-            setLocal(x, y, z, id);
+            blocks[col + y * yStride] = id;
           }
 
           if (biome === 'mountains' && h > 78 && h > VC.SEA_LEVEL) {
-            setLocal(x, h, z, B('snow_block'));
+            blocks[col + h * yStride] = snowId;
           }
           if (isOcean) {
             /* Suelo marino: arena cerca de la orilla, grava en profundidad */
             if (h < VC.SEA_LEVEL - 5 && U.hash2i(wx, wz, this.seed ^ 0x5ea) < 0.5) {
-              setLocal(x, h, z, B('gravel'));
+              blocks[col + h * yStride] = gravelId;
             }
             if (Math.abs(h - VC.SEA_LEVEL) < 4 && U.hash2i(wx, wz, this.seed ^ 0xc1a) < 0.18) {
-              setLocal(x, h, z, B('clay'));
+              blocks[col + h * yStride] = clayId;
             }
           }
         }
@@ -337,30 +360,43 @@
           const wz = baseZ + z;
           const h = heights[x + z * SX];
           const biome = biomes[x + z * SX];
+          const col = x + z * SX;
           for (let y = h + 1; y <= VC.SEA_LEVEL; y++) {
-            setLocal(x, y, z, this.waterId);
+            blocks[col + y * yStride] = waterId;
           }
           if (biome === 'snowy' && h < VC.SEA_LEVEL) {
-            setLocal(x, VC.SEA_LEVEL, z, B('ice'));
+            blocks[col + VC.SEA_LEVEL * yStride] = iceId;
           }
         }
       }
 
       /* 3. Cuevas */
       if (this.type !== 'flat') {
+        const noise = this.noise;
+        const noiseB = this.noiseB;
+        const noiseC = this.noiseC;
         for (let z = 0; z < SZ; z++) {
           for (let x = 0; x < SX; x++) {
             const wx = baseX + x;
             const wz = baseZ + z;
             const h = heights[x + z * SX];
             const maxY = Math.min(h - 3, 66);
-            for (let y = 4; y <= maxY; y++) {
-              const c1 = this.noiseB.noise3D(wx * 0.048, y * 0.062, wz * 0.048);
-              const c2 = this.noiseC.noise3D(wx * 0.048 + 100, y * 0.062 + 40, wz * 0.048 + 200);
+            const col = x + z * SX;
+            const nx = wx * 0.048;
+            const nz = wz * 0.048;
+            const nx2 = nx + 100;
+            const nz2 = nz + 200;
+            const caveX = wx * 0.022 + 500;
+            const caveZ = wz * 0.022 - 300;
+            let ny = 4 * 0.062;
+            let caveY = 4 * 0.04;
+            for (let y = 4; y <= maxY; y++, ny += 0.062, caveY += 0.04) {
+              const c1 = noiseB.noise3D(nx, ny, nz);
+              const c2 = noiseC.noise3D(nx2, ny + 40, nz2);
               const tunnel = c1 * c1 + c2 * c2 < 0.017;
-              const cavern = y < 25 && this.noise.noise3D(wx * 0.022 + 500, y * 0.04, wz * 0.022 - 300) > 0.58;
+              const cavern = y < 25 && noise.noise3D(caveX, caveY, caveZ) > 0.58;
               if (tunnel || cavern) {
-                setLocal(x, y, z, air);
+                blocks[col + y * yStride] = air;
               }
             }
           }
@@ -368,9 +404,11 @@
         /* 4. Lagos de lava en el fondo de las cuevas */
         for (let z = 0; z < SZ; z++) {
           for (let x = 0; x < SX; x++) {
+            const col = x + z * SX;
             for (let y = 1; y <= 5; y++) {
-              if (getLocal(x, y, z) === air && getLocal(x, y - 1, z) !== air) {
-                setLocal(x, y, z, this.lavaId);
+              const idx = col + y * yStride;
+              if (blocks[idx] === air && blocks[idx - yStride] !== air) {
+                blocks[idx] = lavaId;
               }
             }
           }
@@ -389,14 +427,17 @@
         ];
         for (let y = 1; y < 70; y++) {
           for (let z = 0; z < SZ; z++) {
+            const col = z * SX;
             for (let x = 0; x < SX; x++) {
-              if (getLocal(x, y, z) !== B('stone')) continue;
+              const idx = col + x + y * yStride;
+              if (blocks[idx] !== stoneId) continue;
               const wx = baseX + x;
               const wz = baseZ + z;
-              for (const ore of ores) {
+              for (let oi = 0; oi < ores.length; oi++) {
+                const ore = ores[oi];
                 if (y > ore.maxY) continue;
                 if (U.hash3i(wx, y, wz, this.seed ^ ore.salt) < ore.chance) {
-                  setLocal(x, y, z, ore.id);
+                  blocks[idx] = ore.id;
                   break;
                 }
               }
@@ -744,70 +785,72 @@
 
       const blocks = chunk.blocks;
       const defs = VC.BLOCKS;
-      const passable = (id) => {
-        if (id === 0) return true;
-        const def = defs[id];
-        return !!(def && !def.opaque);
-      };
+      const passable = this.passableById;
+      const Y_STRIDE = SX * SZ;
+      /* Chunks de 16×16: índices lineales con desplazamientos. */
+      const X_MASK = SX - 1;
+      const Z_MASK = SZ - 1;
+      const X_SHIFT = 4;
+      const Z_SHIFT = 4;
+      const Y_SHIFT = 8;
 
       if (this.dimension === 'nether') {
         /* El Nether no tiene cielo: una luz ambiental tenue llena el aire y
          * las fuentes de luz de bloque (lava, glowstone, magma) hacen el resto. */
         for (let i = 0; i < VOL; i++) {
-          if (passable(blocks[i])) sky[i] = 5;
+          if (passable[blocks[i]]) sky[i] = 5;
         }
       } else {
-      /* Cielo: inicia en la capa superior y propaga hacia abajo sin perder luz. */
-      const skyQueue = [];
-      for (let z = 0; z < SZ; z++) {
-        for (let x = 0; x < SX; x++) {
-          const y = SY - 1;
-          const idx = x + z * SX + y * SX * SZ;
-          if (passable(blocks[idx])) {
-            sky[idx] = 15;
-            skyQueue.push(idx);
+        /* Cielo: inicia en la capa superior y propaga hacia abajo sin perder luz. */
+        const skyQueue = [];
+        for (let z = 0; z < SZ; z++) {
+          for (let x = 0; x < SX; x++) {
+            const idx = x + z * SX + (SY - 1) * Y_STRIDE;
+            if (passable[blocks[idx]]) {
+              sky[idx] = 15;
+              skyQueue.push(idx);
+            }
           }
         }
-      }
-      let head = 0;
-      while (head < skyQueue.length) {
-        const idx = skyQueue[head++];
-        const level = sky[idx];
-        if (level <= 0) continue;
-        const x = idx % SX;
-        const z = Math.floor(idx / SX) % SZ;
-        const y = Math.floor(idx / (SX * SZ));
-        /* -Y: sin atenuación; el resto: -1 */
-        if (y > 0) {
-          const n = idx - SX * SZ;
-          if (passable(blocks[n]) && sky[n] < level) {
-            sky[n] = level;
-            skyQueue.push(n);
+        let head = 0;
+        while (head < skyQueue.length) {
+          const idx = skyQueue[head++];
+          const level = sky[idx];
+          if (level <= 0) continue;
+          const x = idx & X_MASK;
+          const z = (idx >> X_SHIFT) & Z_MASK;
+          const y = idx >> Y_SHIFT;
+          /* -Y: sin atenuación; el resto: -1 */
+          if (y > 0) {
+            const n = idx - Y_STRIDE;
+            if (passable[blocks[n]] && sky[n] < level) {
+              sky[n] = level;
+              skyQueue.push(n);
+            }
+          }
+          if (level > 1) {
+            if (x > 0) {
+              const n = idx - 1;
+              if (passable[blocks[n]] && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
+            }
+            if (x < SX - 1) {
+              const n = idx + 1;
+              if (passable[blocks[n]] && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
+            }
+            if (z > 0) {
+              const n = idx - SX;
+              if (passable[blocks[n]] && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
+            }
+            if (z < SZ - 1) {
+              const n = idx + SX;
+              if (passable[blocks[n]] && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
+            }
+            if (y < SY - 1) {
+              const n = idx + Y_STRIDE;
+              if (passable[blocks[n]] && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
+            }
           }
         }
-        if (level > 1) {
-          if (x > 0) {
-            const n = idx - 1;
-            if (passable(blocks[n]) && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
-          }
-          if (x < SX - 1) {
-            const n = idx + 1;
-            if (passable(blocks[n]) && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
-          }
-          if (z > 0) {
-            const n = idx - SX;
-            if (passable(blocks[n]) && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
-          }
-          if (z < SZ - 1) {
-            const n = idx + SX;
-            if (passable(blocks[n]) && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
-          }
-          if (y < SY - 1) {
-            const n = idx + SX * SZ;
-            if (passable(blocks[n]) && sky[n] < level - 1) { sky[n] = level - 1; skyQueue.push(n); }
-          }
-        }
-      }
       }
 
       /* Luz de bloque: antorchas, lava, glowstone, hornos encendidos. */
@@ -826,33 +869,33 @@
         const idx = blockQueue[head++];
         const level = blockL[idx];
         if (level <= 1) continue;
-        const x = idx % SX;
-        const z = Math.floor(idx / SX) % SZ;
-        const y = Math.floor(idx / (SX * SZ));
+        const x = idx & X_MASK;
+        const z = (idx >> X_SHIFT) & Z_MASK;
+        const y = idx >> Y_SHIFT;
         const next = level - 1;
         if (x > 0) {
           const n = idx - 1;
-          if (passable(blocks[n]) && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
+          if (passable[blocks[n]] && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
         }
         if (x < SX - 1) {
           const n = idx + 1;
-          if (passable(blocks[n]) && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
+          if (passable[blocks[n]] && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
         }
         if (z > 0) {
           const n = idx - SX;
-          if (passable(blocks[n]) && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
+          if (passable[blocks[n]] && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
         }
         if (z < SZ - 1) {
           const n = idx + SX;
-          if (passable(blocks[n]) && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
+          if (passable[blocks[n]] && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
         }
         if (y > 0) {
-          const n = idx - SX * SZ;
-          if (passable(blocks[n]) && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
+          const n = idx - Y_STRIDE;
+          if (passable[blocks[n]] && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
         }
         if (y < SY - 1) {
-          const n = idx + SX * SZ;
-          if (passable(blocks[n]) && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
+          const n = idx + Y_STRIDE;
+          if (passable[blocks[n]] && blockL[n] < next) { blockL[n] = next; blockQueue.push(n); }
         }
       }
 
