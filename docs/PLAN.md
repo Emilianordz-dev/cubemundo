@@ -92,7 +92,7 @@ clara y documentación profesional en GitHub.
 - [x] Mano derecha espejada: el frente mira a la derecha y el hombro sigue a la derecha.
 - [x] Winding/UV del brazo corregidos tras el espejo.
 - [x] Cambio visual pequeño sin tocar jugabilidad ni rendimiento.
-- [ ] Tag y release `v0.3.1` (pendiente de publicar).
+- [x] Tag y release `v0.3.1`: https://github.com/Emilianordz-dev/cubemundo/releases/tag/v0.3.1
 
 ---
 
